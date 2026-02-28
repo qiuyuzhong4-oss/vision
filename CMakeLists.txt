@@ -42,21 +42,21 @@ target_link_libraries(calibrate_robotworld_handeye ${OpenCV_LIBS} fmt::fmt yaml-
 target_link_libraries(split_video ${OpenCV_LIBS} fmt::fmt component)
 
 ##################tests##################
-add_executable(auto_aim_test src/task/auto_aim_test.cpp)
-add_executable(auto_buff_test src/task/auto_buff_test.cpp)
-add_executable(camera_detect_test src/task/camera_detect_test.cpp)
-add_executable(camera_test src/task/camera_test.cpp)
-add_executable(camera_thread_test src/task/camera_thread_test.cpp)
-add_executable(cboard_test src/task/cboard_test.cpp)
-add_executable(fire_test src/task/fire_test.cpp)
-add_executable(detector_video_test src/task/detector_video_test.cpp)
-add_executable(gimbal_response_test src/task/gimbal_response_test.cpp)
-add_executable(multi_usbcamera_test src/task/multi_usbcamera_test.cpp)
-add_executable(usbcamera_detect_test src/task/usbcamera_detect_test.cpp)
-add_executable(usbcamera_test src/task/usbcamera_test.cpp)
-add_executable(handeye_test src/task/handeye_test.cpp)
-add_executable(dm_test src/task/dm_test.cpp)
-add_executable(minimum_vision_system src/task/minimum_vision_system.cpp)
+add_executable(auto_aim_test src/task/test/auto_aim_test.cpp)
+add_executable(auto_buff_test src/task/test/auto_buff_test.cpp)
+add_executable(camera_detect_test src/task/test/camera_detect_test.cpp)
+add_executable(camera_test src/task/test/camera_test.cpp)
+add_executable(camera_thread_test src/task/test/camera_thread_test.cpp)
+add_executable(cboard_test src/task/test/cboard_test.cpp)
+add_executable(fire_test src/task/test/fire_test.cpp)
+add_executable(detector_video_test src/task/test/detector_video_test.cpp)
+add_executable(gimbal_response_test src/task/test/gimbal_response_test.cpp)
+add_executable(multi_usbcamera_test src/task/test/multi_usbcamera_test.cpp)
+add_executable(usbcamera_detect_test src/task/test/usbcamera_detect_test.cpp)
+add_executable(usbcamera_test src/task/test/usbcamera_test.cpp)
+add_executable(handeye_test src/task/test/handeye_test.cpp)
+add_executable(dm_test src/task/test/dm_test.cpp)
+add_executable(minimum_vision_system src/task/test/minimum_vision_system.cpp)
 
 target_link_libraries(auto_aim_test ${OpenCV_LIBS} fmt::fmt yaml-cpp component device auto_aim)
 target_link_libraries(auto_buff_test ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_buff component device)
@@ -74,11 +74,41 @@ target_link_libraries(handeye_test ${OpenCV_LIBS} fmt::fmt yaml-cpp component de
 target_link_libraries(dm_test ${OpenCV_LIBS} fmt::fmt yaml-cpp component device)
 target_link_libraries(minimum_vision_system ${OpenCV_LIBS} fmt::fmt yaml-cpp component device auto_aim)
 
-add_executable(gimbal_test src/task/gimbal_test.cpp)
+add_executable(gimbal_test src/task/test/gimbal_test.cpp)
 target_link_libraries(gimbal_test ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim component device)
 
-add_executable(planner_test src/task/planner_test.cpp)
+add_executable(planner_test src/task/test/planner_test.cpp)
 target_link_libraries(planner_test ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim component device)
 
-add_executable(planner_test_offline src/task/planner_test_offline.cpp)
+add_executable(planner_test_offline src/task/test/planner_test_offline.cpp)
 target_link_libraries(planner_test_offline ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim component device)
+
+################## new tasks (no ROS2) ##################
+add_executable(auto_aim_debug_mpc src/task/auto_aim_debug_mpc.cpp)
+target_link_libraries(auto_aim_debug_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim component device)
+
+add_executable(auto_buff_debug src/task/auto_buff_debug.cpp)
+target_link_libraries(auto_buff_debug ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device)
+
+add_executable(auto_buff_debug_mpc src/task/auto_buff_debug_mpc.cpp)
+target_link_libraries(auto_buff_debug_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device)
+
+add_executable(mt_auto_aim_debug src/task/mt_auto_aim_debug.cpp)
+target_link_libraries(mt_auto_aim_debug ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim component device)
+
+add_executable(mt_standard src/task/mt_standard.cpp)
+target_link_libraries(mt_standard ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim auto_buff component device)
+
+add_executable(standard src/task/standard.cpp)
+target_link_libraries(standard ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim component device)
+
+add_executable(standard_mpc src/task/standard_mpc.cpp)
+target_link_libraries(standard_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device)
+
+add_executable(uav src/task/uav.cpp)
+target_link_libraries(uav ${OpenCV_LIBS} fmt::fmt yaml-cpp auto_aim auto_buff component device)
+
+add_executable(uav_debug src/task/uav_debug.cpp)
+target_link_libraries(uav_debug ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device)
+
+
