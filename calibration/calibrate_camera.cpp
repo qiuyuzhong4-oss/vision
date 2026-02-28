@@ -4,23 +4,13 @@
 #include <fstream>
 #include <opencv2/opencv.hpp>
 
+#include "calibration/board_pattern.hpp"
 #include "src/component/img_tools.hpp"
 
 const std::string keys =
   "{help h usage ? |                          | 输出命令行参数说明}"
   "{config-path c  | configs/calibration.yaml | yaml配置文件路径 }"
   "{@input-folder  | assets/img_with_q        | 输入文件夹路径   }";
-
-std::vector<cv::Point3f> centers_3d(const cv::Size & pattern_size, const float center_distance)
-{
-  std::vector<cv::Point3f> centers_3d;
-
-  for (int i = 0; i < pattern_size.height; i++)
-    for (int j = 0; j < pattern_size.width; j++)
-      centers_3d.push_back({j * center_distance, i * center_distance, 0});
-
-  return centers_3d;
-}
 
 void load(
   const std::string & input_folder, const std::string & config_path, cv::Size & img_size,
@@ -29,10 +19,7 @@ void load(
 {
   // 读取yaml参数
   auto yaml = YAML::LoadFile(config_path);
-  auto pattern_cols = yaml["pattern_cols"].as<int>();
-  auto pattern_rows = yaml["pattern_rows"].as<int>();
-  auto center_distance_mm = yaml["center_distance_mm"].as<double>();
-  cv::Size pattern_size(pattern_cols, pattern_rows);
+  auto board_pattern = calibration::load_board_pattern(yaml);
 
   for (int i = 1; true; i++) {
     // 读取图片
@@ -45,11 +32,11 @@ void load(
 
     // 识别标定板
     std::vector<cv::Point2f> centers_2d;
-    auto success = cv::findCirclesGrid(img, pattern_size, centers_2d, cv::CALIB_CB_SYMMETRIC_GRID);
+    auto success = calibration::find_pattern_points(img, board_pattern, centers_2d);
 
     // 显示识别结果
     auto drawing = img.clone();
-    cv::drawChessboardCorners(drawing, pattern_size, centers_2d, success);
+    cv::drawChessboardCorners(drawing, board_pattern.pattern_size, centers_2d, success);
     cv::resize(drawing, drawing, {}, 0.5, 0.5);  // 缩小图片尺寸便于显示完全
     cv::imshow("Press any to continue", drawing);
     cv::waitKey(0);
@@ -60,7 +47,8 @@ void load(
 
     // 记录所需的数据
     img_points.emplace_back(centers_2d);
-    obj_points.emplace_back(centers_3d(pattern_size, center_distance_mm));
+    obj_points.emplace_back(
+      calibration::planar_points(board_pattern.pattern_size, board_pattern.center_distance_mm));
   }
 }
 
