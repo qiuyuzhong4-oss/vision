@@ -55,6 +55,7 @@ private:
   float global_leaf_size_;
   float registered_leaf_size_;
   float max_dist_sq_;
+  int max_iterations_;
   std::vector<double> init_pose_;
 
   std::string map_frame_;
