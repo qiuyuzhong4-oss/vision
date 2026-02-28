@@ -170,4 +170,8 @@ qtcreator-*
 COLCON_IGNORE
 AMENT_IGNORE
 
+# Keep camera SDK .so files
+!src/device/hikrobot/lib
+!src/device/mindvision/lib
+
 .claude/
