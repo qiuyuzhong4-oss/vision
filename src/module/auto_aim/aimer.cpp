@@ -25,11 +25,11 @@ Aimer::Aimer(const std::string & config_path)
   if (yaml["left_yaw_offset"].IsDefined() && yaml["right_yaw_offset"].IsDefined()) {
     left_yaw_offset_ = yaml["left_yaw_offset"].as<double>() / 57.3;    // degree to rad
     right_yaw_offset_ = yaml["right_yaw_offset"].as<double>() / 57.3;  // degree to rad
-    tools::logger()->info("[Aimer] successfully loading shootmode");
+    component::logger()->info("[Aimer] successfully loading shootmode");
   }
 }
 
-io::Command Aimer::aim(
+device::Command Aimer::aim(
   std::list<Target> targets, std::chrono::steady_clock::time_point timestamp, double bullet_speed,
   bool to_now)
 {
@@ -46,14 +46,14 @@ io::Command Aimer::aim(
   auto future = timestamp;
   if (to_now) {
     double dt;
-    dt = tools::delta_time(std::chrono::steady_clock::now(), timestamp) + delay_time;
+    dt = component::delta_time(std::chrono::steady_clock::now(), timestamp) + delay_time;
     future += std::chrono::microseconds(int(dt * 1e6));
     target.predict(future);
   }
 
   else {
     auto dt = 0.005 + delay_time;  //detector-aimer耗时0.005+发弹延时0.1
-    // tools::logger()->info("dt is {:.4f} second", dt);
+    // component::logger()->info("dt is {:.4f} second", dt);
     future += std::chrono::microseconds(int(dt * 1e6));
     target.predict(future);
   }
@@ -61,15 +61,15 @@ io::Command Aimer::aim(
   auto aim_point0 = choose_aim_point(target);
   debug_aim_point = aim_point0;
   if (!aim_point0.valid) {
-    // tools::logger()->debug("Invalid aim_point0.");
+    // component::logger()->debug("Invalid aim_point0.");
     return {false, false, 0, 0};
   }
 
   Eigen::Vector3d xyz0 = aim_point0.xyza.head(3);
   auto d0 = std::sqrt(xyz0[0] * xyz0[0] + xyz0[1] * xyz0[1]);
-  tools::Trajectory trajectory0(bullet_speed, d0, xyz0[2]);
+  component::Trajectory trajectory0(bullet_speed, d0, xyz0[2]);
   if (trajectory0.unsolvable) {
-    tools::logger()->debug(
+    component::logger()->debug(
       "[Aimer] Unsolvable trajectory0: {:.2f} {:.2f} {:.2f}", bullet_speed, d0, xyz0[2]);
     debug_aim_point.valid = false;
     return {false, false, 0, 0};
@@ -78,7 +78,7 @@ io::Command Aimer::aim(
   // 迭代求解飞行时间 (最多10次，收敛条件：相邻两次fly_time差 <0.001)
   bool converged = false;
   double prev_fly_time = trajectory0.fly_time;
-  tools::Trajectory current_traj = trajectory0;
+  component::Trajectory current_traj = trajectory0;
   std::vector<Target> iteration_target(10, target);  // 创建10个目标副本用于迭代预测
 
   for (int iter = 0; iter < 10; ++iter) {
@@ -96,11 +96,11 @@ io::Command Aimer::aim(
     // 计算新弹道
     Eigen::Vector3d xyz = aim_point.xyza.head(3);
     double d = std::sqrt(xyz.x() * xyz.x() + xyz.y() * xyz.y());
-    current_traj = tools::Trajectory(bullet_speed, d, xyz.z());
+    current_traj = component::Trajectory(bullet_speed, d, xyz.z());
 
     // 检查弹道是否可解
     if (current_traj.unsolvable) {
-      tools::logger()->debug(
+      component::logger()->debug(
         "[Aimer] Unsolvable trajectory in iter {}: speed={:.2f}, d={:.2f}, z={:.2f}", iter + 1,
         bullet_speed, d, xyz.z());
       debug_aim_point.valid = false;
@@ -122,14 +122,14 @@ io::Command Aimer::aim(
   return {true, false, yaw, pitch};
 }
 
-io::Command Aimer::aim(
+device::Command Aimer::aim(
   std::list<Target> targets, std::chrono::steady_clock::time_point timestamp, double bullet_speed,
-  io::ShootMode shoot_mode, bool to_now)
+  device::ShootMode shoot_mode, bool to_now)
 {
   double yaw_offset;
-  if (shoot_mode == io::left_shoot && left_yaw_offset_.has_value()) {
+  if (shoot_mode == device::left_shoot && left_yaw_offset_.has_value()) {
     yaw_offset = left_yaw_offset_.value();
-  } else if (shoot_mode == io::right_shoot && right_yaw_offset_.has_value()) {
+  } else if (shoot_mode == device::right_shoot && right_yaw_offset_.has_value()) {
     yaw_offset = right_yaw_offset_.value();
   } else {
     yaw_offset = yaw_offset_;
@@ -155,7 +155,7 @@ AimPoint Aimer::choose_aim_point(const Target & target)
   // 如果delta_angle为0，则该装甲板中心和整车中心的连线在世界坐标系的xy平面过原点
   std::vector<double> delta_angle_list;
   for (int i = 0; i < armor_num; i++) {
-    auto delta_angle = tools::limit_rad(armor_xyza_list[i][3] - center_yaw);
+    auto delta_angle = component::limit_rad(armor_xyza_list[i][3] - center_yaw);
     delta_angle_list.emplace_back(delta_angle);
   }
 
@@ -169,7 +169,7 @@ AimPoint Aimer::choose_aim_point(const Target & target)
     }
     // 绝无可能
     if (id_list.empty()) {
-      tools::logger()->warn("Empty id list!");
+      component::logger()->warn("Empty id list!");
       return {false, armor_xyza_list[0]};
     }
 

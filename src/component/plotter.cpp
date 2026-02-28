@@ -4,7 +4,7 @@
 #include <sys/socket.h>  // socket, sendto
 #include <unistd.h>      // close
 
-namespace tools
+namespace component
 {
 Plotter::Plotter(std::string host, uint16_t port)
 {
@@ -26,4 +26,4 @@ void Plotter::plot(const nlohmann::json & json)
     sizeof(destination_));
 }
 
-}  // namespace tools
+}  // namespace component

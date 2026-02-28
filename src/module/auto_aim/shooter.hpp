@@ -14,11 +14,11 @@ public:
   Shooter(const std::string & config_path);
 
   bool shoot(
-    const io::Command & command, const auto_aim::Aimer & aimer,
+    const device::Command & command, const auto_aim::Aimer & aimer,
     const std::list<auto_aim::Target> & targets, const Eigen::Vector3d & gimbal_pos);
 
 private:
-  io::Command last_command_;
+  device::Command last_command_;
   double judge_distance_;
   double first_tolerance_;
   double second_tolerance_;

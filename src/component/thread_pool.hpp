@@ -1,5 +1,5 @@
-#ifndef TOOLS__THREAD_POOL_HPP
-#define TOOLS__THREAD_POOL_HPP
+#ifndef COMPONENT__THREAD_POOL_HPP
+#define COMPONENT__THREAD_POOL_HPP
 
 #include <condition_variable>
 #include <functional>
@@ -11,7 +11,7 @@
 #include "src/module/auto_aim/yolo.hpp"
 #include "src/component/logger.hpp"
 
-namespace tools
+namespace component
 {
 struct Frame
 {
@@ -51,19 +51,19 @@ public:
     {
       std::lock_guard<std::mutex> lock(mutex_);
 
-      main_queue_ = std::queue<tools::Frame>();
+      main_queue_ = std::queue<component::Frame>();
       buffer_.clear();
       current_id_ = 0;
     }
-    tools::logger()->info("OrderedQueue destroyed, queue and buffer cleared.");
+    component::logger()->info("OrderedQueue destroyed, queue and buffer cleared.");
   }
 
-  void enqueue(const tools::Frame & item)
+  void enqueue(const component::Frame & item)
   {
     std::lock_guard<std::mutex> lock(mutex_);
 
     if (item.id < current_id_) {
-      tools::logger()->warn("small id");
+      component::logger()->warn("small id");
       return;
     }
 
@@ -87,19 +87,19 @@ public:
     }
   }
 
-  tools::Frame dequeue()
+  component::Frame dequeue()
   {
     std::unique_lock<std::mutex> lock(mutex_);
 
     cond_var_.wait(lock, [this]() { return !main_queue_.empty(); });
 
-    tools::Frame item = main_queue_.front();
+    component::Frame item = main_queue_.front();
     main_queue_.pop();
     return item;
   }
 
   // 不会阻塞队列
-  bool try_dequeue(tools::Frame & item)
+  bool try_dequeue(component::Frame & item)
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if (main_queue_.empty()) {
@@ -113,8 +113,8 @@ public:
   size_t get_size() { return main_queue_.size() + buffer_.size(); }
 
 private:
-  std::queue<tools::Frame> main_queue_;
-  std::unordered_map<int, tools::Frame> buffer_;
+  std::queue<component::Frame> main_queue_;
+  std::unordered_map<int, component::Frame> buffer_;
   int current_id_;
   std::mutex mutex_;
   std::condition_variable cond_var_;
@@ -180,6 +180,6 @@ private:
   std::condition_variable condition;        // 条件变量，用于等待任务
   bool stop;                                // 是否停止线程池
 };
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__THREAD_POOL_HPP
+#endif  // COMPONENT__THREAD_POOL_HPP

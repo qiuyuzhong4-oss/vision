@@ -24,7 +24,7 @@ Aimer::Aimer(const std::string & config_path)
     fire_gap_time_ = buff_cfg["command_fire_gap"].as<double>();
   } else {
     fire_gap_time_ = 0.08;
-    tools::logger()->warn("[Buff Aimer] fire_gap_time missing, fallback to {}", fire_gap_time_);
+    component::logger()->warn("[Buff Aimer] fire_gap_time missing, fallback to {}", fire_gap_time_);
   }
 
   if (yaml["predict_time"]) {
@@ -33,17 +33,17 @@ Aimer::Aimer(const std::string & config_path)
     predict_time_ = buff_cfg["predict_time"].as<double>();
   } else {
     predict_time_ = 0.15;
-    tools::logger()->warn("[Buff Aimer] predict_time missing, fallback to {}", predict_time_);
+    component::logger()->warn("[Buff Aimer] predict_time missing, fallback to {}", predict_time_);
   }
 
   last_fire_t_ = std::chrono::steady_clock::now();
 }
 
-io::Command Aimer::aim(
+device::Command Aimer::aim(
   auto_buff::Target & target, std::chrono::steady_clock::time_point & timestamp,
   double bullet_speed, bool to_now)
 {
-  io::Command command = {false, false, 0, 0};
+  device::Command command = {false, false, 0, 0};
   if (target.is_unsolve()) return command;
 
   // 如果子弹速度小于10，将其设为24
@@ -51,7 +51,7 @@ io::Command Aimer::aim(
 
   auto now = std::chrono::steady_clock::now();
 
-  auto detect_now_gap = tools::delta_time(now, timestamp);
+  auto detect_now_gap = component::delta_time(now, timestamp);
   auto future = to_now ? (detect_now_gap + predict_time_) : 0.1 + predict_time_;
   double yaw, pitch;
 
@@ -80,7 +80,7 @@ io::Command Aimer::aim(
   if (switch_fanblade_) {
     command.shoot = false;
     last_fire_t_ = now;
-  } else if (!switch_fanblade_ && tools::delta_time(now, last_fire_t_) > fire_gap_time_) {
+  } else if (!switch_fanblade_ && component::delta_time(now, last_fire_t_) > fire_gap_time_) {
     command.shoot = true;
     last_fire_t_ = now;
   }
@@ -89,7 +89,7 @@ io::Command Aimer::aim(
 }
 
 auto_aim::Plan Aimer::mpc_aim(
-  auto_buff::Target & target, std::chrono::steady_clock::time_point & timestamp, io::GimbalState gs,
+  auto_buff::Target & target, std::chrono::steady_clock::time_point & timestamp, device::GimbalState gs,
   bool to_now)
 {
   auto_aim::Plan plan = {false, false, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -104,7 +104,7 @@ auto_aim::Plan Aimer::mpc_aim(
 
   auto now = std::chrono::steady_clock::now();
 
-  auto detect_now_gap = tools::delta_time(now, timestamp);
+  auto detect_now_gap = component::delta_time(now, timestamp);
   auto future = to_now ? (detect_now_gap + predict_time_) : 0.1 + predict_time_;
   double yaw, pitch;
 
@@ -144,16 +144,16 @@ auto_aim::Plan Aimer::mpc_aim(
         double last_yaw_mpc, last_pitch_mpc;
         get_send_angle(
           target, predict_time_ * -1, bullet_speed, to_now, last_yaw_mpc, last_pitch_mpc);
-        plan.yaw_vel = tools::limit_rad(yaw - last_yaw_mpc) / (2 * dt);
-        // plan.yaw_vel = tools::limit_min_max(plan.yaw_vel, -6.28, 6.28);
-        plan.yaw_acc = (tools::limit_rad(yaw - gs.yaw) - tools::limit_rad(gs.yaw - last_yaw_mpc)) /
+        plan.yaw_vel = component::limit_rad(yaw - last_yaw_mpc) / (2 * dt);
+        // plan.yaw_vel = component::limit_min_max(plan.yaw_vel, -6.28, 6.28);
+        plan.yaw_acc = (component::limit_rad(yaw - gs.yaw) - component::limit_rad(gs.yaw - last_yaw_mpc)) /
                        std::pow(dt, 2);
-        // plan.yaw_acc = tools::limit_min_max(plan.yaw_acc, -50, 50);
+        // plan.yaw_acc = component::limit_min_max(plan.yaw_acc, -50, 50);
 
-        plan.pitch_vel = tools::limit_rad(-pitch + last_pitch_mpc) / (2 * dt);
-        // plan.pitch_vel = tools::limit_min_max(plan.pitch_vel, -6.28, 6.28);
+        plan.pitch_vel = component::limit_rad(-pitch + last_pitch_mpc) / (2 * dt);
+        // plan.pitch_vel = component::limit_min_max(plan.pitch_vel, -6.28, 6.28);
         plan.pitch_acc = (-pitch - gs.pitch - (gs.pitch + last_pitch_mpc)) / std::pow(dt, 2);
-        // plan.pitch_acc = tools::limit_min_max(plan.pitch_acc, -100, 100);
+        // plan.pitch_acc = component::limit_min_max(plan.pitch_acc, -100, 100);
       }
     }
   }
@@ -161,7 +161,7 @@ auto_aim::Plan Aimer::mpc_aim(
   if (switch_fanblade_) {
     plan.fire = false;
     last_fire_t_ = now;
-  } else if (!switch_fanblade_ && tools::delta_time(now, last_fire_t_) > fire_gap_time_) {
+  } else if (!switch_fanblade_ && component::delta_time(now, last_fire_t_) > fire_gap_time_) {
     plan.fire = true;
     last_fire_t_ = now;
   }
@@ -185,9 +185,9 @@ bool Aimer::get_send_angle(
   double h = aim_in_world[2];
 
   // 创建弹道对象
-  tools::Trajectory trajectory0(bullet_speed, d, h);
+  component::Trajectory trajectory0(bullet_speed, d, h);
   if (trajectory0.unsolvable) {  // 如果弹道无法解算，返回未命中结果
-    tools::logger()->debug(
+    component::logger()->debug(
       "[Aimer] Unsolvable trajectory0: {:.2f} {:.2f} {:.2f}", bullet_speed, d, h);
     return false;
   }
@@ -200,9 +200,9 @@ bool Aimer::get_send_angle(
   aim_in_world = target.point_buff2world(Eigen::Vector3d(0.0, 0.0, 0.7));
   d = std::sqrt(aim_in_world[0] * aim_in_world[0] + aim_in_world[1] * aim_in_world[1]);
   h = aim_in_world[2];
-  tools::Trajectory trajectory1(bullet_speed, d, h);
+  component::Trajectory trajectory1(bullet_speed, d, h);
   if (trajectory1.unsolvable) {  // 如果弹道无法解算，返回未命中结果
-    tools::logger()->debug(
+    component::logger()->debug(
       "[Aimer] Unsolvable trajectory1: {:.2f} {:.2f} {:.2f}", bullet_speed, d, h);
     return false;
   }
@@ -210,7 +210,7 @@ bool Aimer::get_send_angle(
   // 计算时间误差
   auto time_error = trajectory1.fly_time - trajectory0.fly_time;
   if (std::abs(time_error) > 0.01) {  // 如果时间误差过大，返回未命中结果
-    tools::logger()->debug("[Aimer] Large time error: {:.3f}", time_error);
+    component::logger()->debug("[Aimer] Large time error: {:.3f}", time_error);
     return false;
   }
 

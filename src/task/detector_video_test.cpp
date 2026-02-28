@@ -31,8 +31,8 @@ int main(int argc, char * argv[])
   auto end_index = cli.get<int>("end-index");
   auto use_tradition = cli.get<bool>("tradition");
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
+  component::Exiter exiter;
+  component::Plotter plotter;
 
   cv::VideoCapture video(video_path);
 

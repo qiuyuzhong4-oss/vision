@@ -1,5 +1,5 @@
-#ifndef IO__CBOARD_HPP
-#define IO__CBOARD_HPP
+#ifndef DEVICE__CBOARD_HPP
+#define DEVICE__CBOARD_HPP
 
 #include <Eigen/Geometry>
 #include <chrono>
@@ -13,7 +13,7 @@
 #include "src/component/logger.hpp"
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 enum Mode
 {
@@ -55,7 +55,7 @@ private:
     std::chrono::steady_clock::time_point timestamp;
   };
 
-  tools::ThreadSafeQueue<IMUData> queue_;  // 必须在can_之前初始化，否则存在死锁的可能
+  component::ThreadSafeQueue<IMUData> queue_;  // 必须在can_之前初始化，否则存在死锁的可能
   SocketCAN can_;
   IMUData data_ahead_;
   IMUData data_behind_;
@@ -67,6 +67,6 @@ private:
   std::string read_yaml(const std::string & config_path);
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__CBOARD_HPP
+#endif  // DEVICE__CBOARD_HPP

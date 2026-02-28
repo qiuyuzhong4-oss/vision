@@ -1,5 +1,5 @@
-#ifndef IO__PBLISH2NAV_HPP
-#define IO__PBLISH2NAV_HPP
+#ifndef DEVICE__PBLISH2NAV_HPP
+#define DEVICE__PBLISH2NAV_HPP
 
 #include <Eigen/Dense>  // For Eigen::Vector3d
 #include <chrono>
@@ -12,7 +12,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 
-namespace io
+namespace device
 {
 class Publish2Nav : public rclcpp::Node
 {
@@ -30,6 +30,6 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher_;
 };
 
-}  // namespace io
+}  // namespace device
 
 #endif  // Publish2Nav_HPP_

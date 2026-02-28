@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace tools
+namespace component
 {
 constexpr double g = 9.7833;
 
@@ -30,4 +30,4 @@ Trajectory::Trajectory(const double v0, const double d, const double h)
   fly_time = (t_1 < t_2) ? t_1 : t_2;
 }
 
-}  // namespace tools
+}  // namespace component

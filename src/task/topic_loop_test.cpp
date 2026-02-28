@@ -7,8 +7,8 @@
 
 int main(int argc, char ** argv)
 {
-  tools::Exiter exiter;
-  io::ROS2 ros2;
+  component::Exiter exiter;
+  device::ROS2 ros2;
   rclcpp::Clock clock;
   auto string_publisher =
     ros2.create_publisher<sp_msgs::msg::EnemyStatusMsg>("temp_node", "enemy_status", 10);
@@ -28,7 +28,7 @@ int main(int argc, char ** argv)
 
     if (i % 3 == 0) {
       auto x = ros2.subscribe_enemy_status();
-      // tools::logger()->info("invincible enemy ids size is{}", x.size());
+      // component::logger()->info("invincible enemy ids size is{}", x.size());
     }
 
     std::this_thread::sleep_for(std::chrono::seconds(1));

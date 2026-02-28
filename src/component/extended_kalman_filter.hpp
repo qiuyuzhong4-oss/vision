@@ -1,12 +1,12 @@
-#ifndef TOOLS__EXTENDED_KALMAN_FILTER_HPP
-#define TOOLS__EXTENDED_KALMAN_FILTER_HPP
+#ifndef COMPONENT__EXTENDED_KALMAN_FILTER_HPP
+#define COMPONENT__EXTENDED_KALMAN_FILTER_HPP
 
 #include <Eigen/Dense>
 #include <deque>
 #include <functional>
 #include <map>
 
-namespace tools
+namespace component
 {
 class ExtendedKalmanFilter
 {
@@ -52,6 +52,6 @@ private:
   int total_count_ = 0;
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__EXTENDED_KALMAN_FILTER_HPP
+#endif  // COMPONENT__EXTENDED_KALMAN_FILTER_HPP

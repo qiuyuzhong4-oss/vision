@@ -1,5 +1,5 @@
-#ifndef IO__GIMBAL_HPP
-#define IO__GIMBAL_HPP
+#ifndef DEVICE__GIMBAL_HPP
+#define DEVICE__GIMBAL_HPP
 
 #include <Eigen/Geometry>
 #include <atomic>
@@ -12,7 +12,7 @@
 #include "serial/serial.h"
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 struct __attribute__((packed)) GimbalToVision
 {
@@ -79,7 +79,7 @@ public:
     bool control, bool fire, float yaw, float yaw_vel, float yaw_acc, float pitch, float pitch_vel,
     float pitch_acc);
 
-  void send(io::VisionToGimbal VisionToGimbal);
+  void send(device::VisionToGimbal VisionToGimbal);
 
 private:
   serial::Serial serial_;
@@ -93,7 +93,7 @@ private:
 
   GimbalMode mode_ = GimbalMode::IDLE;
   GimbalState state_;
-  tools::ThreadSafeQueue<std::tuple<Eigen::Quaterniond, std::chrono::steady_clock::time_point>>
+  component::ThreadSafeQueue<std::tuple<Eigen::Quaterniond, std::chrono::steady_clock::time_point>>
     queue_{1000};
 
   bool read(uint8_t * buffer, size_t size);
@@ -101,6 +101,6 @@ private:
   void reconnect();
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__GIMBAL_HPP
+#endif  // DEVICE__GIMBAL_HPP

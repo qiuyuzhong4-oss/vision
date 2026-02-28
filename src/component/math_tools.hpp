@@ -1,10 +1,10 @@
-#ifndef TOOLS__MATH_TOOLS_HPP
-#define TOOLS__MATH_TOOLS_HPP
+#ifndef COMPONENT__MATH_TOOLS_HPP
+#define COMPONENT__MATH_TOOLS_HPP
 
 #include <Eigen/Geometry>
 #include <chrono>
 
-namespace tools
+namespace component
 {
 // 将弧度值限制在(-pi, pi]
 double limit_rad(double angle);
@@ -53,6 +53,6 @@ T square(T const & a)
 };
 
 double limit_min_max(double input, double min, double max);
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__MATH_TOOLS_HPP
+#endif  // COMPONENT__MATH_TOOLS_HPP

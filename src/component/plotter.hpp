@@ -1,5 +1,5 @@
-#ifndef TOOLS__PLOTTER_HPP
-#define TOOLS__PLOTTER_HPP
+#ifndef COMPONENT__PLOTTER_HPP
+#define COMPONENT__PLOTTER_HPP
 
 #include <netinet/in.h>  // sockaddr_in
 
@@ -7,7 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
-namespace tools
+namespace component
 {
 class Plotter
 {
@@ -24,6 +24,6 @@ private:
   std::mutex mutex_;
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__PLOTTER_HPP
+#endif  // COMPONENT__PLOTTER_HPP

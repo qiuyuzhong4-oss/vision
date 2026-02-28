@@ -26,10 +26,10 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
+  component::Exiter exiter;
+  component::Plotter plotter;
 
-  io::Gimbal gimbal(config_path);
+  device::Gimbal gimbal(config_path);
 
   auto t0 = std::chrono::steady_clock::now();
   auto last_mode = gimbal.mode();
@@ -44,21 +44,21 @@ int main(int argc, char * argv[])
     auto mode = gimbal.mode();
 
     if (mode != last_mode) {
-      tools::logger()->info("Gimbal mode changed: {}", gimbal.str(mode));
+      component::logger()->info("Gimbal mode changed: {}", gimbal.str(mode));
       last_mode = mode;
     }
 
     auto t = std::chrono::steady_clock::now();
     auto state = gimbal.state();
     auto q = gimbal.q(t);
-    auto ypr = tools::eulers(q, 2, 1, 0);
+    auto ypr = component::eulers(q, 2, 1, 0);
 
     auto fired = state.bullet_count > last_bullet_count;
     last_bullet_count = state.bullet_count;
 
     if (!first_fired && fired) {
       first_fired = true;
-      tools::logger()->info("Gimbal first fired after: {:.3f}s", tools::delta_time(t, fire_stamp));
+      component::logger()->info("Gimbal first fired after: {:.3f}s", component::delta_time(t, fire_stamp));
     }
 
     if (fire && fire_count > 20) {
@@ -87,7 +87,7 @@ int main(int argc, char * argv[])
     data["bullet_count"] = state.bullet_count;
     data["fired"] = fired ? 1 : 0;
     data["fire"] = test_fire && fire ? 1 : 0;
-    data["t"] = tools::delta_time(t, t0);
+    data["t"] = component::delta_time(t, t0);
     plotter.plot(data);
 
     std::this_thread::sleep_for(9ms);

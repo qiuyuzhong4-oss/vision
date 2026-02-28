@@ -12,13 +12,13 @@ namespace auto_aim
 {
 Planner::Planner(const std::string & config_path)
 {
-  auto yaml = tools::load(config_path);
-  yaw_offset_ = tools::read<double>(yaml, "yaw_offset") / 57.3;
-  pitch_offset_ = tools::read<double>(yaml, "pitch_offset") / 57.3;
-  fire_thresh_ = tools::read<double>(yaml, "fire_thresh");
-  decision_speed_ = tools::read<double>(yaml, "decision_speed");
-  high_speed_delay_time_ = tools::read<double>(yaml, "high_speed_delay_time");
-  low_speed_delay_time_ = tools::read<double>(yaml, "low_speed_delay_time");
+  auto yaml = component::load(config_path);
+  yaw_offset_ = component::read<double>(yaml, "yaw_offset") / 57.3;
+  pitch_offset_ = component::read<double>(yaml, "pitch_offset") / 57.3;
+  fire_thresh_ = component::read<double>(yaml, "fire_thresh");
+  decision_speed_ = component::read<double>(yaml, "decision_speed");
+  high_speed_delay_time_ = component::read<double>(yaml, "high_speed_delay_time");
+  low_speed_delay_time_ = component::read<double>(yaml, "low_speed_delay_time");
 
   setup_yaw_solver(config_path);
   setup_pitch_solver(config_path);
@@ -41,7 +41,7 @@ Plan Planner::plan(Target target, double bullet_speed)
       xyz = xyza.head<3>();
     }
   }
-  auto bullet_traj = tools::Trajectory(bullet_speed, min_dist, xyz.z());
+  auto bullet_traj = component::Trajectory(bullet_speed, min_dist, xyz.z());
   target.predict(bullet_traj.fly_time);
 
   // 2. Get trajectory
@@ -51,7 +51,7 @@ Plan Planner::plan(Target target, double bullet_speed)
     yaw0 = aim(target, bullet_speed)(0);
     traj = get_trajectory(target, yaw0, bullet_speed);
   } catch (const std::exception & e) {
-    tools::logger()->warn("Unsolvable target {:.2f}", bullet_speed);
+    component::logger()->warn("Unsolvable target {:.2f}", bullet_speed);
     return {false};
   }
 
@@ -73,10 +73,10 @@ Plan Planner::plan(Target target, double bullet_speed)
   Plan plan;
   plan.control = true;
 
-  plan.target_yaw = tools::limit_rad(traj(0, HALF_HORIZON) + yaw0);
+  plan.target_yaw = component::limit_rad(traj(0, HALF_HORIZON) + yaw0);
   plan.target_pitch = traj(2, HALF_HORIZON);
 
-  plan.yaw = tools::limit_rad(yaw_solver_->work->x(0, HALF_HORIZON) + yaw0);
+  plan.yaw = component::limit_rad(yaw_solver_->work->x(0, HALF_HORIZON) + yaw0);
   plan.yaw_vel = yaw_solver_->work->x(1, HALF_HORIZON);
   plan.yaw_acc = yaw_solver_->work->u(0, HALF_HORIZON);
 
@@ -109,10 +109,10 @@ Plan Planner::plan(std::optional<Target> target, double bullet_speed)
 
 void Planner::setup_yaw_solver(const std::string & config_path)
 {
-  auto yaml = tools::load(config_path);
-  auto max_yaw_acc = tools::read<double>(yaml, "max_yaw_acc");
-  auto Q_yaw = tools::read<std::vector<double>>(yaml, "Q_yaw");
-  auto R_yaw = tools::read<std::vector<double>>(yaml, "R_yaw");
+  auto yaml = component::load(config_path);
+  auto max_yaw_acc = component::read<double>(yaml, "max_yaw_acc");
+  auto Q_yaw = component::read<std::vector<double>>(yaml, "Q_yaw");
+  auto R_yaw = component::read<std::vector<double>>(yaml, "R_yaw");
 
   Eigen::MatrixXd A{{1, DT}, {0, 1}};
   Eigen::MatrixXd B{{0}, {DT}};
@@ -132,10 +132,10 @@ void Planner::setup_yaw_solver(const std::string & config_path)
 
 void Planner::setup_pitch_solver(const std::string & config_path)
 {
-  auto yaml = tools::load(config_path);
-  auto max_pitch_acc = tools::read<double>(yaml, "max_pitch_acc");
-  auto Q_pitch = tools::read<std::vector<double>>(yaml, "Q_pitch");
-  auto R_pitch = tools::read<std::vector<double>>(yaml, "R_pitch");
+  auto yaml = component::load(config_path);
+  auto max_pitch_acc = component::read<double>(yaml, "max_pitch_acc");
+  auto Q_pitch = component::read<std::vector<double>>(yaml, "Q_pitch");
+  auto R_pitch = component::read<std::vector<double>>(yaml, "R_pitch");
 
   Eigen::MatrixXd A{{1, DT}, {0, 1}};
   Eigen::MatrixXd B{{0}, {DT}};
@@ -170,10 +170,10 @@ Eigen::Matrix<double, 2, 1> Planner::aim(const Target & target, double bullet_sp
   debug_xyza = Eigen::Vector4d(xyz.x(), xyz.y(), xyz.z(), yaw);
 
   auto azim = std::atan2(xyz.y(), xyz.x());
-  auto bullet_traj = tools::Trajectory(bullet_speed, min_dist, xyz.z());
+  auto bullet_traj = component::Trajectory(bullet_speed, min_dist, xyz.z());
   if (bullet_traj.unsolvable) throw std::runtime_error("Unsolvable bullet trajectory!");
 
-  return {tools::limit_rad(azim + yaw_offset_), -bullet_traj.pitch - pitch_offset_};
+  return {component::limit_rad(azim + yaw_offset_), -bullet_traj.pitch - pitch_offset_};
 }
 
 Trajectory Planner::get_trajectory(Target & target, double yaw0, double bullet_speed)
@@ -190,10 +190,10 @@ Trajectory Planner::get_trajectory(Target & target, double yaw0, double bullet_s
     target.predict(DT);
     auto yaw_pitch_next = aim(target, bullet_speed);
 
-    auto yaw_vel = tools::limit_rad(yaw_pitch_next(0) - yaw_pitch_last(0)) / (2 * DT);
+    auto yaw_vel = component::limit_rad(yaw_pitch_next(0) - yaw_pitch_last(0)) / (2 * DT);
     auto pitch_vel = (yaw_pitch_next(1) - yaw_pitch_last(1)) / (2 * DT);
 
-    traj.col(i) << tools::limit_rad(yaw_pitch(0) - yaw0), yaw_vel, yaw_pitch(1), pitch_vel;
+    traj.col(i) << component::limit_rad(yaw_pitch(0) - yaw0), yaw_vel, yaw_pitch(1), pitch_vel;
 
     yaw_pitch_last = yaw_pitch;
     yaw_pitch = yaw_pitch_next;

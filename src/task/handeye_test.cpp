@@ -30,7 +30,7 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
   auto config_path = cli.get<std::string>("config-path");
   auto display = cli.has("display");
@@ -39,8 +39,8 @@ int main(int argc, char * argv[])
   auto grid_num = yaml["grid_num"].as<int>();
   auto grid_size = yaml["grid_size"].as<double>();
   auto delay = yaml["delay"].as<int>();
-  io::CBoard cboard(config_path);
-  io::Camera camera(config_path);
+  device::CBoard cboard(config_path);
+  device::Camera camera(config_path);
   auto_aim::Solver solver(config_path);
 
   cv::Mat img;
@@ -65,9 +65,9 @@ int main(int argc, char * argv[])
       }
     }
     Eigen::Vector3d euler = solver.R_gimbal2world().eulerAngles(2, 1, 0) * 180.0 / M_PI;
-    tools::draw_text(result, fmt::format("yaw   {:.2f}", euler[0]), {40, 40}, {0, 0, 255});
-    tools::draw_text(result, fmt::format("pitch {:.2f}", euler[1]), {40, 80}, {0, 0, 255});
-    tools::draw_text(result, fmt::format("roll  {:.2f}", euler[2]), {40, 120}, {0, 0, 255});
+    component::draw_text(result, fmt::format("yaw   {:.2f}", euler[0]), {40, 40}, {0, 0, 255});
+    component::draw_text(result, fmt::format("pitch {:.2f}", euler[1]), {40, 80}, {0, 0, 255});
+    component::draw_text(result, fmt::format("roll  {:.2f}", euler[2]), {40, 120}, {0, 0, 255});
     if (!display) continue;
     cv::imshow("result", result);
     if (cv::waitKey(1) == 'q') break;

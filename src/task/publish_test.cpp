@@ -8,8 +8,8 @@
 
 int main(int argc, char ** argv)
 {
-  tools::Exiter exiter;
-  io::ROS2 ros2;
+  component::Exiter exiter;
+  device::ROS2 ros2;
 
   double i = 0;
   while (!exiter.exit()) {

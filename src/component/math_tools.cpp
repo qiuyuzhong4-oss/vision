@@ -3,7 +3,7 @@
 #include <cmath>
 #include <opencv2/core.hpp>  // CV_PI
 
-namespace tools
+namespace component
 {
 double limit_rad(double angle)
 {
@@ -199,4 +199,4 @@ double limit_min_max(double input, double min, double max)
     return min;
   return input;
 }
-}  // namespace tools
+}  // namespace component

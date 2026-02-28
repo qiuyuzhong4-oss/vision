@@ -1,5 +1,5 @@
-#ifndef IO__HIKROBOT_HPP
-#define IO__HIKROBOT_HPP
+#ifndef DEVICE__HIKROBOT_HPP
+#define DEVICE__HIKROBOT_HPP
 
 #include <atomic>
 #include <chrono>
@@ -11,7 +11,7 @@
 #include "src/device/camera.hpp"
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 class HikRobot : public CameraBase
 {
@@ -37,7 +37,7 @@ private:
   std::thread capture_thread_;
   std::atomic<bool> capturing_;
   std::atomic<bool> capture_quit_;
-  tools::ThreadSafeQueue<CameraData> queue_;
+  component::ThreadSafeQueue<CameraData> queue_;
 
   int vid_, pid_;
 
@@ -51,6 +51,6 @@ private:
   void reset_usb() const;
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__HIKROBOT_HPP
+#endif  // DEVICE__HIKROBOT_HPP

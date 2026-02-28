@@ -7,7 +7,7 @@
 
 #include "src/component/logger.hpp"
 
-namespace io
+namespace device
 {
 
 Publish2Nav::Publish2Nav() : Node("auto_aim_target_pos_publisher")
@@ -45,4 +45,4 @@ void Publish2Nav::start()
   rclcpp::spin(this->shared_from_this());
 }
 
-}  // namespace io
+}  // namespace device

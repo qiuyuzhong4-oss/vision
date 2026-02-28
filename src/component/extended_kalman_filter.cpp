@@ -2,7 +2,7 @@
 
 #include <numeric>
 
-namespace tools
+namespace component
 {
 ExtendedKalmanFilter::ExtendedKalmanFilter(
   const Eigen::VectorXd & x0, const Eigen::MatrixXd & P0,
@@ -91,4 +91,4 @@ Eigen::VectorXd ExtendedKalmanFilter::update(
   return x;
 }
 
-}  // namespace tools
+}  // namespace component

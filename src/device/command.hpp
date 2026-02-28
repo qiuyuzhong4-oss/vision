@@ -1,7 +1,7 @@
-#ifndef IO__COMMAND_HPP
-#define IO__COMMAND_HPP
+#ifndef DEVICE__COMMAND_HPP
+#define DEVICE__COMMAND_HPP
 
-namespace io
+namespace device
 {
 struct Command
 {
@@ -12,6 +12,6 @@ struct Command
   double horizon_distance = 0;  //无人机专有
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__COMMAND_HPP
+#endif  // DEVICE__COMMAND_HPP

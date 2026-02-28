@@ -23,9 +23,9 @@ int main(int argc, char * argv[])
   }
   auto config_path = cli.get<std::string>(0);
 
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
-  io::CBoard cboard(config_path);
+  device::CBoard cboard(config_path);
 
   while (!exiter.exit()) {
     auto timestamp = std::chrono::steady_clock::now();
@@ -34,9 +34,9 @@ int main(int argc, char * argv[])
 
     Eigen::Quaterniond q = cboard.imu_at(timestamp);
 
-    Eigen::Vector3d eulers = tools::eulers(q, 2, 1, 0) * 57.3;
-    tools::logger()->info("z{:.2f} y{:.2f} x{:.2f} degree", eulers[0], eulers[1], eulers[2]);
-    tools::logger()->info("bullet speed {:.2f} m/s", cboard.bullet_speed);
+    Eigen::Vector3d eulers = component::eulers(q, 2, 1, 0) * 57.3;
+    component::logger()->info("z{:.2f} y{:.2f} x{:.2f} degree", eulers[0], eulers[1], eulers[2]);
+    component::logger()->info("bullet speed {:.2f} m/s", cboard.bullet_speed);
   }
 
   return 0;

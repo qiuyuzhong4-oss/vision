@@ -8,7 +8,7 @@
 #include <chrono>
 #include <string>
 
-namespace tools
+namespace component
 {
 std::shared_ptr<spdlog::logger> logger_ = nullptr;
 
@@ -32,4 +32,4 @@ std::shared_ptr<spdlog::logger> logger()
   return logger_;
 }
 
-}  // namespace tools
+}  // namespace component

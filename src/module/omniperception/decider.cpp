@@ -24,12 +24,12 @@ Decider::Decider(const std::string & config_path) : detector_(config_path), coun
   mode_ = yaml["mode"].as<double>();
 }
 
-io::Command Decider::decide(
-  auto_aim::YOLO & yolo, const Eigen::Vector3d & gimbal_pos, io::USBCamera & usbcam1,
-  io::USBCamera & usbcam2, io::Camera & back_camera)
+device::Command Decider::decide(
+  auto_aim::YOLO & yolo, const Eigen::Vector3d & gimbal_pos, device::USBCamera & usbcam1,
+  device::USBCamera & usbcam2, device::Camera & back_camera)
 {
   Eigen::Vector2d delta_angle;
-  io::USBCamera * cams[] = {&usbcam1, &usbcam2};
+  device::USBCamera * cams[] = {&usbcam1, &usbcam2};
 
   cv::Mat usb_img;
   std::chrono::steady_clock::time_point timestamp;
@@ -51,25 +51,25 @@ io::Command Decider::decide(
       delta_angle = this->delta_angle(armors, cams[count_]->device_name);
     }
 
-    tools::logger()->debug(
+    component::logger()->debug(
       "[{} camera] delta yaw:{:.2f},target pitch:{:.2f},armor number:{},armor name:{}",
       (count_ == 2 ? "back" : cams[count_]->device_name), delta_angle[0], delta_angle[1],
       armors.size(), auto_aim::ARMOR_NAMES[armors.front().name]);
 
     count_ = (count_ + 1) % 3;
 
-    return io::Command{
-      true, false, tools::limit_rad(gimbal_pos[0] + delta_angle[0] / 57.3),
-      tools::limit_rad(delta_angle[1] / 57.3)};
+    return device::Command{
+      true, false, component::limit_rad(gimbal_pos[0] + delta_angle[0] / 57.3),
+      component::limit_rad(delta_angle[1] / 57.3)};
   }
 
   count_ = (count_ + 1) % 3;
   // 如果没有找到目标，返回默认命令
-  return io::Command{false, false, 0, 0};
+  return device::Command{false, false, 0, 0};
 }
 
-io::Command Decider::decide(
-  auto_aim::YOLO & yolo, const Eigen::Vector3d & gimbal_pos, io::Camera & back_cammera)
+device::Command Decider::decide(
+  auto_aim::YOLO & yolo, const Eigen::Vector3d & gimbal_pos, device::Camera & back_cammera)
 {
   cv::Mat img;
   std::chrono::steady_clock::time_point timestamp;
@@ -79,31 +79,31 @@ io::Command Decider::decide(
 
   if (!empty) {
     auto delta_angle = this->delta_angle(armors, "back");
-    tools::logger()->debug(
+    component::logger()->debug(
       "[back camera] delta yaw:{:.2f},target pitch:{:.2f},armor number:{},armor name:{}",
       delta_angle[0], delta_angle[1], armors.size(), auto_aim::ARMOR_NAMES[armors.front().name]);
 
-    return io::Command{
-      true, false, tools::limit_rad(gimbal_pos[0] + delta_angle[0] / 57.3),
-      tools::limit_rad(delta_angle[1] / 57.3)};
+    return device::Command{
+      true, false, component::limit_rad(gimbal_pos[0] + delta_angle[0] / 57.3),
+      component::limit_rad(delta_angle[1] / 57.3)};
   }
 
-  return io::Command{false, false, 0, 0};
+  return device::Command{false, false, 0, 0};
 }
 
-io::Command Decider::decide(const std::vector<DetectionResult> & detection_queue)
+device::Command Decider::decide(const std::vector<DetectionResult> & detection_queue)
 {
   if (detection_queue.empty()) {
-    return io::Command{false, false, 0, 0};
+    return device::Command{false, false, 0, 0};
   }
 
   DetectionResult dr = detection_queue.front();
-  if (dr.armors.empty()) return io::Command{false, false, 0, 0};
-  tools::logger()->info(
+  if (dr.armors.empty()) return device::Command{false, false, 0, 0};
+  component::logger()->info(
     "omniperceptron find {},delta yaw is {:.4f}", auto_aim::ARMOR_NAMES[dr.armors.front().name],
     dr.delta_yaw * 57.3);
 
-  return io::Command{true, false, dr.delta_yaw, dr.delta_pitch};
+  return device::Command{true, false, dr.delta_yaw, dr.delta_pitch};
 };
 
 Eigen::Vector2d Decider::delta_angle(
@@ -212,7 +212,7 @@ void Decider::get_invincible_armor(const std::vector<int8_t> & invincible_enemy_
   if (invincible_enemy_ids.empty()) return;
 
   for (const auto & id : invincible_enemy_ids) {
-    tools::logger()->info("invincible armor id: {}", id);
+    component::logger()->info("invincible armor id: {}", id);
     invincible_armor_.push_back(auto_aim::ArmorName(id - 1));
   }
 }
@@ -226,11 +226,11 @@ void Decider::get_auto_aim_target(
 
   for (const auto & target : auto_aim_target) {
     if (target <= 0 || static_cast<size_t>(target) > auto_aim::ARMOR_NAMES.size()) {
-      tools::logger()->warn("Received invalid auto_aim target value: {}", int(target));
+      component::logger()->warn("Received invalid auto_aim target value: {}", int(target));
       continue;
     }
     auto_aim_targets.push_back(static_cast<auto_aim::ArmorName>(target - 1));
-    tools::logger()->info("nav send auto_aim target is {}", auto_aim::ARMOR_NAMES[target - 1]);
+    component::logger()->info("nav send auto_aim target is {}", auto_aim::ARMOR_NAMES[target - 1]);
   }
 
   if (auto_aim_targets.empty()) return;

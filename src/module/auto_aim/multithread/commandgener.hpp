@@ -18,8 +18,8 @@ class CommandGener
 {
 public:
   CommandGener(
-    auto_aim::Shooter & shooter, auto_aim::Aimer & aimer, io::CBoard & cboard,
-    tools::Plotter & plotter, bool debug = false);
+    auto_aim::Shooter & shooter, auto_aim::Aimer & aimer, device::CBoard & cboard,
+    component::Plotter & plotter, bool debug = false);
 
   ~CommandGener();
 
@@ -37,10 +37,10 @@ private:
     Eigen::Vector3d gimbal_pos;
   };
 
-  io::CBoard & cboard_;
+  device::CBoard & cboard_;
   auto_aim::Shooter & shooter_;
   auto_aim::Aimer & aimer_;
-  tools::Plotter & plotter_;
+  component::Plotter & plotter_;
 
   std::optional<Input> latest_;
   std::mutex mtx_;

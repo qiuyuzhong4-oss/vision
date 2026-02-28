@@ -19,11 +19,11 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
   auto config_path = cli.get<std::string>("config-path");
   auto display = cli.has("display");
-  io::Camera camera(config_path);
+  device::Camera camera(config_path);
 
   cv::Mat img;
   std::chrono::steady_clock::time_point timestamp;
@@ -31,10 +31,10 @@ int main(int argc, char * argv[])
   while (!exiter.exit()) {
     camera.read(img, timestamp);
 
-    auto dt = tools::delta_time(timestamp, last_stamp);
+    auto dt = component::delta_time(timestamp, last_stamp);
     last_stamp = timestamp;
 
-    tools::logger()->info("{:.2f} fps", 1 / dt);
+    component::logger()->info("{:.2f} fps", 1 / dt);
 
     if (!display) continue;
     cv::imshow("img", img);

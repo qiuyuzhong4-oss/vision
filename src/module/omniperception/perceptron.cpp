@@ -11,8 +11,8 @@
 namespace omniperception
 {
 Perceptron::Perceptron(
-  io::USBCamera * usbcam1, io::USBCamera * usbcam2, io::USBCamera * usbcam3,
-  io::USBCamera * usbcam4, const std::string & config_path)
+  device::USBCamera * usbcam1, device::USBCamera * usbcam2, device::USBCamera * usbcam3,
+  device::USBCamera * usbcam4, const std::string & config_path)
 : detection_queue_(10), decider_(config_path), stop_flag_(false)
 {
   // 初始化 YOLO 模型
@@ -28,7 +28,7 @@ Perceptron::Perceptron(
   threads_.emplace_back([&] { parallel_infer(usbcam3, yolo_parallel3_); });
   threads_.emplace_back([&] { parallel_infer(usbcam4, yolo_parallel4_); });
 
-  tools::logger()->info("Perceptron initialized.");
+  component::logger()->info("Perceptron initialized.");
 }
 
 Perceptron::~Perceptron()
@@ -45,7 +45,7 @@ Perceptron::~Perceptron()
       t.join();
     }
   }
-  tools::logger()->info("Perceptron destructed.");
+  component::logger()->info("Perceptron destructed.");
 }
 
 std::vector<DetectionResult> Perceptron::get_detection_queue()
@@ -64,10 +64,10 @@ std::vector<DetectionResult> Perceptron::get_detection_queue()
 
 // 将并行推理逻辑移动到类成员函数
 void Perceptron::parallel_infer(
-  io::USBCamera * cam, std::shared_ptr<auto_aim::YOLO> & yolov8_parallel)
+  device::USBCamera * cam, std::shared_ptr<auto_aim::YOLO> & yolov8_parallel)
 {
   if (!cam) {
-    tools::logger()->error("Camera pointer is null!");
+    component::logger()->error("Camera pointer is null!");
     return;
   }
   try {
@@ -99,7 +99,7 @@ void Perceptron::parallel_infer(
       }
     }
   } catch (const std::exception & e) {
-    tools::logger()->error("Exception in parallel_infer: {}", e.what());
+    component::logger()->error("Exception in parallel_infer: {}", e.what());
   }
 }
 

@@ -1,5 +1,5 @@
-#ifndef IO__Dm_Imu_HPP
-#define IO__Dm_Imu_HPP
+#ifndef DEVICE__Dm_Imu_HPP
+#define DEVICE__Dm_Imu_HPP
 
 #include <math.h>
 #include <serial/serial.h>
@@ -13,7 +13,7 @@
 
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 
 struct __attribute__((packed)) IMU_Receive_Frame
@@ -83,7 +83,7 @@ private:
   serial::Serial serial_;
   std::thread rec_thread_;
 
-  tools::ThreadSafeQueue<IMUData> queue_;
+  component::ThreadSafeQueue<IMUData> queue_;
   IMUData data_ahead_, data_behind_;
 
   std::atomic<bool> stop_thread_{false};
@@ -91,6 +91,6 @@ private:
   IMU_Data data{};
 };
 
-}  // namespace io
+}  // namespace device
 
 #endif

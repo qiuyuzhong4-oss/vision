@@ -101,12 +101,12 @@ void Solver::solve(std::optional<PowerRune> & ps) const
   Eigen::Matrix3d R_buff2world = R_gimbal2world_ * R_buff2gimbal;
 
   p.xyz_in_world = R_gimbal2world_ * xyz_in_gimbal;
-  p.ypd_in_world = tools::xyz2ypd(p.xyz_in_world);
+  p.ypd_in_world = component::xyz2ypd(p.xyz_in_world);
 
   p.blade_xyz_in_world = R_gimbal2world_ * blade_xyz_in_gimbal;
-  p.blade_ypd_in_world = tools::xyz2ypd(p.blade_xyz_in_world);
+  p.blade_ypd_in_world = component::xyz2ypd(p.blade_xyz_in_world);
 
-  p.ypr_in_world = tools::eulers(R_buff2world, 2, 1, 0);
+  p.ypr_in_world = component::eulers(R_buff2world, 2, 1, 0);
 }
 
 // 调试用
@@ -124,7 +124,7 @@ cv::Point2f Solver::point_buff2pixel(cv::Point3f x)
 std::vector<cv::Point2f> Solver::reproject_buff(
   const Eigen::Vector3d & xyz_in_world, double yaw, double row) const
 {
-  auto R_buff2world = tools::rotation_matrix(Eigen::Vector3d(yaw, 0.0, row));
+  auto R_buff2world = component::rotation_matrix(Eigen::Vector3d(yaw, 0.0, row));
   // clang-format on
 
   // get R_buff2camera t_buff2camera

@@ -1,5 +1,5 @@
 #include "ros2.hpp"
-namespace io
+namespace device
 {
 ROS2::ROS2()
 {
@@ -33,4 +33,4 @@ std::vector<int8_t> ROS2::subscribe_autoaim_target()
   return subscribe2nav_->subscribe_autoaim_target();
 }
 
-}  // namespace io
+}  // namespace device

@@ -3,7 +3,7 @@
 #include <csignal>
 #include <stdexcept>
 
-namespace tools
+namespace component
 {
 bool exit_ = false;
 bool exiter_inited_ = false;
@@ -17,4 +17,4 @@ Exiter::Exiter()
 
 bool Exiter::exit() const { return exit_; }
 
-}  // namespace tools
+}  // namespace component

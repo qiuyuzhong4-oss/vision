@@ -1,12 +1,12 @@
-#ifndef TOOLS__LOGGER_HPP
-#define TOOLS__LOGGER_HPP
+#ifndef COMPONENT__LOGGER_HPP
+#define COMPONENT__LOGGER_HPP
 
 #include <spdlog/spdlog.h>
 
-namespace tools
+namespace component
 {
 std::shared_ptr<spdlog::logger> logger();
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__LOGGER_HPP
+#endif  // COMPONENT__LOGGER_HPP

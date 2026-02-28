@@ -1,10 +1,10 @@
-#ifndef IO__ROS2_HPP
-#define IO__ROS2_HPP
+#ifndef DEVICE__ROS2_HPP
+#define DEVICE__ROS2_HPP
 
 #include "publish2nav.hpp"
 #include "subscribe2nav.hpp"
 
-namespace io
+namespace device
 {
 class ROS2
 {
@@ -41,5 +41,5 @@ private:
   std::unique_ptr<std::thread> subscribe_spin_thread_;
 };
 
-}  // namespace io
+}  // namespace device
 #endif

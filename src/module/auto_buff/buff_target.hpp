@@ -59,7 +59,7 @@ protected:
   Eigen::MatrixXd Q_;
   Eigen::MatrixXd H_;
   Eigen::MatrixXd R_;
-  tools::ExtendedKalmanFilter ekf_;
+  component::ExtendedKalmanFilter ekf_;
   double lasttime_ = 0;
   Voter voter;  // 逆时针-1 顺时针1
   bool first_in_;
@@ -108,7 +108,7 @@ private:
 
   Eigen::MatrixXd h_jacobian() const;
 
-  tools::RansacSineFitter spd_fitter_;
+  component::RansacSineFitter spd_fitter_;
 
   double fit_spd_;
 };

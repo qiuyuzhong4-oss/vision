@@ -15,7 +15,7 @@ YOLO11_BUFF::YOLO11_BUFF(const std::string & config)
   } else if (yaml["yolo11_model_path"]) {
     model_path = yaml["yolo11_model_path"].as<std::string>();
   } else {
-    tools::logger()->warn("[YOLO11_BUFF] No model key in config, fallback to {}", model_path);
+    component::logger()->warn("[YOLO11_BUFF] No model key in config, fallback to {}", model_path);
   }
   model = core.read_model(model_path);
   // printInputAndOutputsInfo(*model);  // 打印模型信息
@@ -37,7 +37,7 @@ std::vector<YOLO11_BUFF::Object> YOLO11_BUFF::get_multicandidateboxes(cv::Mat & 
   // const float factor = fill_tensor_data_image(input_tensor, image);  // 填充图片到合适的input size
 
   if (image.empty()) {
-    tools::logger()->warn("Empty img!, camera drop!");
+    component::logger()->warn("Empty img!, camera drop!");
     return std::vector<YOLO11_BUFF::Object> ();
   }
 

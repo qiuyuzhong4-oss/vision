@@ -26,10 +26,10 @@ const std::string keys =
   "{help h usage ? |                        | 输出命令行参数说明}"
   "{@config-path   | configs/ascento.yaml | 位置参数，yaml配置文件路径 }";
 
-tools::OrderedQueue frame_queue;
+component::OrderedQueue frame_queue;
 
 // 处理detect任务的线程函数
-void detect_frame(tools::Frame && frame, auto_aim::YOLO & yolo)
+void detect_frame(component::Frame && frame, auto_aim::YOLO & yolo)
 {
   frame.armors = yolo.detect(frame.img);
   frame_queue.enqueue(frame);
@@ -37,9 +37,9 @@ void detect_frame(tools::Frame && frame, auto_aim::YOLO & yolo)
 
 int main(int argc, char * argv[])
 {
-  tools::Exiter exiter;
-  tools::Plotter plotter;
-  // tools::Recorder recorder(100);
+  component::Exiter exiter;
+  component::Plotter plotter;
+  // component::Recorder recorder(100);
 
   cv::CommandLineParser cli(argc, argv, keys);
   auto config_path = cli.get<std::string>(0);
@@ -50,7 +50,7 @@ int main(int argc, char * argv[])
 
   // 处理线程函数
   auto process_thread = std::thread([&]() {
-    tools::Frame process_frame;
+    component::Frame process_frame;
     while (!exiter.exit()) {
       process_frame = frame_queue.dequeue();
       auto img = process_frame.img;
@@ -66,12 +66,12 @@ int main(int argc, char * argv[])
     }
   });
 
-  io::Camera camera(config_path);
+  device::Camera camera(config_path);
   int num_yolo_thread = 8;
-  auto yolos = tools::create_yolov8s(config_path, num_yolo_thread, true);
-  // auto yolos = tools::create_yolo11s(config_path, num_yolo_thread, true);
+  auto yolos = component::create_yolov8s(config_path, num_yolo_thread, true);
+  // auto yolos = component::create_yolo11s(config_path, num_yolo_thread, true);
   std::vector<bool> yolo_used(num_yolo_thread, false);
-  tools::ThreadPool thread_pool(num_yolo_thread);
+  component::ThreadPool thread_pool(num_yolo_thread);
 
   cv::Mat img;
   Eigen::Quaterniond q;
@@ -82,11 +82,11 @@ int main(int argc, char * argv[])
 
   while (!exiter.exit()) {
     camera.read(img, t);
-    auto dt = tools::delta_time(t, last_t);
+    auto dt = component::delta_time(t, last_t);
     last_t = t;
 
-    // tools::logger()->info("{:.2f} fps", 1 / dt);
-    // tools::draw_text(img, fmt::format("{:.2f} fps", 1/dt), {10, 60}, {255, 255, 255});
+    // component::logger()->info("{:.2f} fps", 1 / dt);
+    // component::draw_text(img, fmt::format("{:.2f} fps", 1/dt), {10, 60}, {255, 255, 255});
     nlohmann::json data;
     data["fps"] = 1 / dt;
 
@@ -106,7 +106,7 @@ int main(int argc, char * argv[])
         }
       }
       if (yolo) {
-        tools::Frame frame{frame_id, img.clone(), t};
+        component::Frame frame{frame_id, img.clone(), t};
         detect_frame(std::move(frame), *yolo);
 
         yolo_used[yolo_id] = false;

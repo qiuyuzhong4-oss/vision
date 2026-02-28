@@ -36,8 +36,8 @@ int main(int argc, char * argv[])
   auto start_index = cli.get<int>("start-index");
   auto end_index = cli.get<int>("end-index");
 
-  tools::Plotter plotter;
-  tools::Exiter exiter;
+  component::Plotter plotter;
+  component::Exiter exiter;
 
   auto video_path = fmt::format("{}.avi", input_path);
   auto text_path = fmt::format("{}.txt", input_path);
@@ -53,7 +53,7 @@ int main(int argc, char * argv[])
   cv::Mat img, drawing;
   auto t0 = std::chrono::steady_clock::now();
 
-  io::Command last_command;
+  device::Command last_command;
   double last_t = -1;
 
   video.set(cv::CAP_PROP_POS_FRAMES, start_index);
@@ -109,17 +109,17 @@ int main(int argc, char * argv[])
       auto & p = power_runes.value();
 
       // 显示
-      for (int i = 0; i < 4; i++) tools::draw_point(img, p.target().points[i]);
-      tools::draw_point(img, p.target().center, {0, 0, 255}, 3);
-      tools::draw_point(img, p.r_center, {0, 0, 255}, 3);
+      for (int i = 0; i < 4; i++) component::draw_point(img, p.target().points[i]);
+      component::draw_point(img, p.target().center, {0, 0, 255}, 3);
+      component::draw_point(img, p.r_center, {0, 0, 255}, 3);
 
       // 当前帧target更新后buff
       auto Rxyz_in_world_now = target.point_buff2world(Eigen::Vector3d(0.0, 0.0, 0.0));
       auto image_points =
         solver.reproject_buff(Rxyz_in_world_now, target.ekf_x()[4], target.ekf_x()[5]);
-      tools::draw_points(
+      component::draw_points(
         img, std::vector<cv::Point2f>(image_points.begin(), image_points.begin() + 4), {0, 255, 0});
-      tools::draw_points(
+      component::draw_points(
         img, std::vector<cv::Point2f>(image_points.begin() + 4, image_points.end()), {0, 255, 0});
 
       // buff瞄准位置(预测)
@@ -127,9 +127,9 @@ int main(int argc, char * argv[])
       auto Rxyz_in_world_pre = target.point_buff2world(Eigen::Vector3d(0.0, 0.0, 0.0));
       image_points =
         solver.reproject_buff(Rxyz_in_world_pre, target_copy.ekf_x()[4], target_copy.ekf_x()[5]);
-      tools::draw_points(
+      component::draw_points(
         img, std::vector<cv::Point2f>(image_points.begin(), image_points.begin() + 4), {255, 0, 0});
-      tools::draw_points(
+      component::draw_points(
         img, std::vector<cv::Point2f>(image_points.begin() + 4, image_points.end()), {255, 0, 0});
 
       // 观测器内部数据
@@ -152,7 +152,7 @@ int main(int argc, char * argv[])
     }
 
     // 云台响应情况
-    Eigen::Vector3d ypr = tools::eulers(solver.R_gimbal2world(), 2, 1, 0);
+    Eigen::Vector3d ypr = component::eulers(solver.R_gimbal2world(), 2, 1, 0);
     data["gimbal_yaw"] = ypr[0] * 57.3;
     data["gimbal_pitch"] = -ypr[1] * 57.3;
 

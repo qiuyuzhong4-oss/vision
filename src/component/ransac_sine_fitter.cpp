@@ -5,7 +5,7 @@
 #include <cmath>
 #include <random>
 
-namespace tools
+namespace component
 {
 
 RansacSineFitter::RansacSineFitter(
@@ -102,4 +102,4 @@ int RansacSineFitter::evaluate_inliers(double A, double omega, double phi, doubl
   return count;
 }
 
-}  // namespace tools
+}  // namespace component

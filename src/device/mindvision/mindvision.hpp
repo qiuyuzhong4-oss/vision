@@ -1,5 +1,5 @@
-#ifndef IO__MINDVISION_HPP
-#define IO__MINDVISION_HPP
+#ifndef DEVICE__MINDVISION_HPP
+#define DEVICE__MINDVISION_HPP
 
 #include <chrono>
 #include <opencv2/opencv.hpp>
@@ -9,7 +9,7 @@
 #include "src/device/camera.hpp"
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 class MindVision : public CameraBase
 {
@@ -31,7 +31,7 @@ private:
   bool quit_, ok_;
   std::thread capture_thread_;
   std::thread daemon_thread_;
-  tools::ThreadSafeQueue<CameraData> queue_;
+  component::ThreadSafeQueue<CameraData> queue_;
   int vid_, pid_;
 
   void open();
@@ -41,6 +41,6 @@ private:
   void reset_usb() const;
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__MINDVISION_HPP
+#endif  // DEVICE__MINDVISION_HPP

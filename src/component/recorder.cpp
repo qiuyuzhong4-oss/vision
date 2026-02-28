@@ -8,7 +8,7 @@
 #include "math_tools.hpp"
 #include "src/component/logger.hpp"
 
-namespace tools
+namespace component
 {
 Recorder::Recorder(double fps) : init_(false), fps_(fps), queue_(1), stop_thread_(false)
 {
@@ -41,7 +41,7 @@ void Recorder::save_to_file()
     FrameData frame;
     queue_.pop(frame);  // 从队列中取出帧数据
     if (frame.img.empty()) {
-      tools::logger()->debug("Recorder received empty img. Skip this frame.");
+      component::logger()->debug("Recorder received empty img. Skip this frame.");
       continue;
     }
     // 写入视频文件
@@ -49,7 +49,7 @@ void Recorder::save_to_file()
 
     // 写入文本文件（输出顺序为wxyz）
     Eigen::Vector4d xyzw = frame.q.coeffs();
-    auto since_begin = tools::delta_time(frame.timestamp, start_time_);
+    auto since_begin = component::delta_time(frame.timestamp, start_time_);
     text_writer_ << fmt::format(
       "{} {} {} {} {}\n", since_begin, xyzw[3], xyzw[0], xyzw[1], xyzw[2]);
   }
@@ -62,7 +62,7 @@ void Recorder::record(
   if (img.empty()) return;
   if (!init_) init(img);
 
-  auto since_last = tools::delta_time(timestamp, last_time_);
+  auto since_last = component::delta_time(timestamp, last_time_);
   if (since_last < 1.0 / fps_) return;
 
   last_time_ = timestamp;
@@ -78,4 +78,4 @@ void Recorder::init(const cv::Mat & img)
   init_ = true;
 }
 
-}  // namespace tools
+}  // namespace component

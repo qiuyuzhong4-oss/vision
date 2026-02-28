@@ -1,12 +1,12 @@
-#ifndef IO__CAMERA_HPP
-#define IO__CAMERA_HPP
+#ifndef DEVICE__CAMERA_HPP
+#define DEVICE__CAMERA_HPP
 
 #include <chrono>
 #include <memory>
 #include <opencv2/opencv.hpp>
 #include <string>
 
-namespace io
+namespace device
 {
 class CameraBase
 {
@@ -25,6 +25,6 @@ private:
   std::unique_ptr<CameraBase> camera_;
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__CAMERA_HPP
+#endif  // DEVICE__CAMERA_HPP

@@ -26,9 +26,9 @@ int main(int argc, char * argv[])
   auto config_path = cli.get<std::string>(0);
   auto use_tradition = cli.get<bool>("tradition");
 
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
-  io::Camera camera(config_path);
+  device::Camera camera(config_path);
   auto_aim::Detector detector(config_path, true);
   auto_aim::YOLO yolo(config_path, true);
 
@@ -50,8 +50,8 @@ int main(int argc, char * argv[])
       armors = yolo.detect(img);
 
     auto now = std::chrono::steady_clock::now();
-    auto dt = tools::delta_time(now, last);
-    tools::logger()->info("{:.2f} fps", 1 / dt);
+    auto dt = component::delta_time(now, last);
+    component::logger()->info("{:.2f} fps", 1 / dt);
 
     auto key = cv::waitKey(33);
     if (key == 'q') break;

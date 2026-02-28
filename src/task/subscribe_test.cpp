@@ -7,15 +7,15 @@
 
 int main(int argc, char ** argv)
 {
-  tools::Exiter exiter;
-  io::ROS2 ros2;
+  component::Exiter exiter;
+  device::ROS2 ros2;
 
   int i = 0;
   while (!exiter.exit()) {
     auto x = ros2.subscribe_enemy_status();
-    // tools::logger()->info("invincible enemy ids size is{}", x.size());
+    // component::logger()->info("invincible enemy ids size is{}", x.size());
     for (const auto & id : x) {
-      tools::logger()->info("id:{}", id);
+      component::logger()->info("id:{}", id);
     }
     // i++;
 

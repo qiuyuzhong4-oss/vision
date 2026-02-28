@@ -12,7 +12,7 @@
 #include "src/component/logger.hpp"
 #include "src/component/math_tools.hpp"
 
-namespace io
+namespace device
 {
 DM_IMU::DM_IMU() : queue_(5000)
 {
@@ -20,7 +20,7 @@ DM_IMU::DM_IMU() : queue_(5000)
   rec_thread_ = std::thread(&DM_IMU::get_imu_data_thread, this);
   queue_.pop(data_ahead_);
   queue_.pop(data_behind_);
-  tools::logger()->info("[DM_IMU] initialized");
+  component::logger()->info("[DM_IMU] initialized");
 }
 
 DM_IMU::~DM_IMU()
@@ -48,11 +48,11 @@ void DM_IMU::init_serial()
     serial_.open();
     usleep(1000000);  //1s
 
-    tools::logger()->info("[DM_IMU] serial port opened");
+    component::logger()->info("[DM_IMU] serial port opened");
   }
 
   catch (serial::IOException & e) {
-    tools::logger()->warn("[DM_IMU] failed to open serial port ");
+    component::logger()->warn("[DM_IMU] failed to open serial port ");
     exit(0);
   }
 }
@@ -61,7 +61,7 @@ void DM_IMU::get_imu_data_thread()
 {
   while (!stop_thread_) {
     if (!serial_.isOpen()) {
-      tools::logger()->warn("In get_imu_data_thread,imu serial port unopen");
+      component::logger()->warn("In get_imu_data_thread,imu serial port unopen");
     }
 
     serial_.read((uint8_t *)(&receive_data.FrameHeader1), 4);
@@ -73,21 +73,21 @@ void DM_IMU::get_imu_data_thread()
     {
       serial_.read((uint8_t *)(&receive_data.accx_u32), 57 - 4);
 
-      if (tools::get_crc16((uint8_t *)(&receive_data.FrameHeader1), 16) == receive_data.crc1) {
+      if (component::get_crc16((uint8_t *)(&receive_data.FrameHeader1), 16) == receive_data.crc1) {
         data.accx = *((float *)(&receive_data.accx_u32));
         data.accy = *((float *)(&receive_data.accy_u32));
         data.accz = *((float *)(&receive_data.accz_u32));
       }
-      if (tools::get_crc16((uint8_t *)(&receive_data.FrameHeader2), 16) == receive_data.crc2) {
+      if (component::get_crc16((uint8_t *)(&receive_data.FrameHeader2), 16) == receive_data.crc2) {
         data.gyrox = *((float *)(&receive_data.gyrox_u32));
         data.gyroy = *((float *)(&receive_data.gyroy_u32));
         data.gyroz = *((float *)(&receive_data.gyroz_u32));
       }
-      if (tools::get_crc16((uint8_t *)(&receive_data.FrameHeader3), 16) == receive_data.crc3) {
+      if (component::get_crc16((uint8_t *)(&receive_data.FrameHeader3), 16) == receive_data.crc3) {
         data.roll = *((float *)(&receive_data.roll_u32));
         data.pitch = *((float *)(&receive_data.pitch_u32));
         data.yaw = *((float *)(&receive_data.yaw_u32));
-        // tools::logger()->debug(
+        // component::logger()->debug(
         //   "yaw: {:.2f}, pitch: {:.2f}, roll: {:.2f}", static_cast<double>(data.yaw),
         //   static_cast<double>(data.pitch), static_cast<double>(data.roll));
       }
@@ -98,7 +98,7 @@ void DM_IMU::get_imu_data_thread()
       q.normalize();
       queue_.push({q, timestamp});
     } else {
-      tools::logger()->info("[DM_IMU] failed to get correct data");
+      component::logger()->info("[DM_IMU] failed to get correct data");
     }
   }
 }
@@ -128,4 +128,4 @@ Eigen::Quaterniond DM_IMU::imu_at(std::chrono::steady_clock::time_point timestam
   return q_c;
 }
 
-}  // namespace io
+}  // namespace device

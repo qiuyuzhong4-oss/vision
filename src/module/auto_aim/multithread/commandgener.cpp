@@ -8,8 +8,8 @@ namespace multithread
 {
 
 CommandGener::CommandGener(
-  auto_aim::Shooter & shooter, auto_aim::Aimer & aimer, io::CBoard & cboard,
-  tools::Plotter & plotter, bool debug)
+  auto_aim::Shooter & shooter, auto_aim::Aimer & aimer, device::CBoard & cboard,
+  component::Plotter & plotter, bool debug)
 : shooter_(shooter), aimer_(aimer), cboard_(cboard), plotter_(plotter), stop_(false), debug_(debug)
 {
   thread_ = std::thread(&CommandGener::generate_command, this);
@@ -41,7 +41,7 @@ void CommandGener::generate_command()
     std::optional<Input> input;
     {
       std::lock_guard<std::mutex> lock(mtx_);
-      if (latest_ && tools::delta_time(std::chrono::steady_clock::now(), latest_->t) < 0.2) {
+      if (latest_ && component::delta_time(std::chrono::steady_clock::now(), latest_->t) < 0.2) {
         input = latest_;
       } else
         input = std::nullopt;
@@ -52,12 +52,12 @@ void CommandGener::generate_command()
       command.horizon_distance = input->targets_.empty()
                                    ? 0
                                    : std::sqrt(
-                                       tools::square(input->targets_.front().ekf_x()[0]) +
-                                       tools::square(input->targets_.front().ekf_x()[2]));
+                                       component::square(input->targets_.front().ekf_x()[0]) +
+                                       component::square(input->targets_.front().ekf_x()[2]));
       cboard_.send(command);
       if (debug_) {
         nlohmann::json data;
-        data["t"] = tools::delta_time(std::chrono::steady_clock::now(), t0);
+        data["t"] = component::delta_time(std::chrono::steady_clock::now(), t0);
         data["cmd_yaw"] = command.yaw * 57.3;
         data["cmd_pitch"] = command.pitch * 57.3;
         data["shoot"] = command.shoot;

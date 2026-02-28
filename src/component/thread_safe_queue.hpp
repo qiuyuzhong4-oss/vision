@@ -1,5 +1,5 @@
-#ifndef TOOLS__THREAD_SAFE_QUEUE_HPP
-#define TOOLS__THREAD_SAFE_QUEUE_HPP
+#ifndef COMPONENT__THREAD_SAFE_QUEUE_HPP
+#define COMPONENT__THREAD_SAFE_QUEUE_HPP
 
 #include <condition_variable>
 #include <functional>
@@ -7,7 +7,7 @@
 #include <mutex>
 #include <queue>
 
-namespace tools
+namespace component
 {
 template <typename T, bool PopWhenFull = false>
 class ThreadSafeQueue
@@ -106,6 +106,6 @@ private:
   std::function<void(void)> full_handler_;
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__THREAD_SAFE_QUEUE_HPP
+#endif  // COMPONENT__THREAD_SAFE_QUEUE_HPP

@@ -57,7 +57,7 @@ YOLOV5::YOLOV5(const std::string & config_path, bool debug)
 std::list<Armor> YOLOV5::detect(const cv::Mat & raw_img, int frame_count)
 {
   if (raw_img.empty()) {
-    tools::logger()->warn("Empty img!, camera drop!");
+    component::logger()->warn("Empty img!, camera drop!");
     return std::list<Armor>();
   }
 
@@ -227,13 +227,13 @@ void YOLOV5::draw_detections(
   const cv::Mat & img, const std::list<Armor> & armors, int frame_count) const
 {
   auto detection = img.clone();
-  tools::draw_text(detection, fmt::format("[{}]", frame_count), {10, 30}, {255, 255, 255});
+  component::draw_text(detection, fmt::format("[{}]", frame_count), {10, 30}, {255, 255, 255});
   for (const auto & armor : armors) {
     auto info = fmt::format(
       "{:.2f} {} {} {}", armor.confidence, COLORS[armor.color], ARMOR_NAMES[armor.name],
       ARMOR_TYPES[armor.type]);
-    tools::draw_points(detection, armor.points, {0, 255, 0});
-    tools::draw_text(detection, info, armor.center, {0, 255, 0});
+    component::draw_points(detection, armor.points, {0, 255, 0});
+    component::draw_text(detection, info, armor.center, {0, 255, 0});
   }
 
   if (use_roi_) {

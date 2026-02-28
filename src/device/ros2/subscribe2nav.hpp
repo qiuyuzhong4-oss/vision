@@ -1,5 +1,5 @@
-#ifndef IO__SUBSCRIBE2NAV_HPP
-#define IO__SUBSCRIBE2NAV_HPP
+#ifndef DEVICE__SUBSCRIBE2NAV_HPP
+#define DEVICE__SUBSCRIBE2NAV_HPP
 
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/timer.hpp>
@@ -10,7 +10,7 @@
 #include "sp_msgs/msg/enemy_status_msg.hpp"
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 class Subscribe2Nav : public rclcpp::Node
 {
@@ -37,9 +37,9 @@ private:
   rclcpp::Subscription<sp_msgs::msg::EnemyStatusMsg>::SharedPtr enemy_status_subscription_;
   rclcpp::Subscription<sp_msgs::msg::AutoaimTargetMsg>::SharedPtr autoaim_target_subscription_;
 
-  tools::ThreadSafeQueue<sp_msgs::msg::EnemyStatusMsg> enemy_statue_queue_;
-  tools::ThreadSafeQueue<sp_msgs::msg::AutoaimTargetMsg> autoaim_target_queue_;
+  component::ThreadSafeQueue<sp_msgs::msg::EnemyStatusMsg> enemy_statue_queue_;
+  component::ThreadSafeQueue<sp_msgs::msg::AutoaimTargetMsg> autoaim_target_queue_;
 };
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__SUBSCRIBE2NAV_HPP
+#endif  // DEVICE__SUBSCRIBE2NAV_HPP

@@ -29,7 +29,7 @@ cv::Point2f Buff_Detector::get_r_center(std::vector<FanBlade> & fanblades, cv::M
   /// error
 
   if (fanblades.empty()) {
-    tools::logger()->debug("[Buff_Detector] 无法计算r_center!");
+    component::logger()->debug("[Buff_Detector] 无法计算r_center!");
     return {0, 0};
   }
 
@@ -52,7 +52,7 @@ cv::Point2f Buff_Detector::get_r_center(std::vector<FanBlade> & fanblades, cv::M
   cv::Mat mask = cv::Mat::zeros(dilated_img.size(), CV_8U);  // mask
   circle(mask, r_center_t, radius, cv::Scalar(255), -1);
   bitwise_and(dilated_img, mask, dilated_img);               // 将遮罩应用于二值化图像
-  tools::draw_point(bgr_img, r_center_t, {255, 255, 0}, 5);  // 调试用
+  component::draw_point(bgr_img, r_center_t, {255, 255, 0}, 5);  // 调试用
   // cv::imshow("Dilated Image", dilated_img);                // 调试用
 
   /// 获取轮廓点,矩阵框筛选  TODO

@@ -60,4 +60,4 @@ private:
 
 }  // namespace auto_aim
 
-#endif  // TOOLS__YOLOV8_HPP
+#endif  // COMPONENT__YOLOV8_HPP

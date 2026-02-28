@@ -49,10 +49,10 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
+  component::Exiter exiter;
+  component::Plotter plotter;
 
-  io::CBoard cboard(config_path);
+  device::CBoard cboard(config_path);
 
   auto init_angle = 0;
   double slice = circle * 100;  //切片数=周期*帧率
@@ -64,12 +64,12 @@ int main(int argc, char * argv[])
   double error = 0;
   int count = 0;
 
-  io::Command init_command{1, 0, 0, 0};
+  device::Command init_command{1, 0, 0, 0};
   cboard.send(init_command);
   std::this_thread::sleep_for(5s);  //等待云台归零
 
-  io::Command command{0};
-  io::Command last_command{0};
+  device::Command command{0};
+  device::Command last_command{0};
 
   double t = 0;
   auto last_t = t;
@@ -85,7 +85,7 @@ int main(int argc, char * argv[])
 
     Eigen::Quaterniond q = cboard.imu_at(timestamp);
 
-    Eigen::Vector3d eulers = tools::eulers(q, 2, 1, 0);
+    Eigen::Vector3d eulers = component::eulers(q, 2, 1, 0);
 
     if (signal_mode == "triangle_wave") {
       if (count == slice) {
@@ -116,7 +116,7 @@ int main(int argc, char * argv[])
         data["last_cmd_pitch"] = last_command.pitch * 57.3;
         data["gimbal_pitch"] = eulers[1] * 57.3;
       }
-      data["t"] = tools::delta_time(std::chrono::steady_clock::now(), t0);
+      data["t"] = component::delta_time(std::chrono::steady_clock::now(), t0);
       last_command = command;
       plotter.plot(data);
       std::this_thread::sleep_for(8ms);  //模拟自瞄100fps
@@ -127,7 +127,7 @@ int main(int argc, char * argv[])
         cmd_angle += delta_angle;
         count = 0;
       }
-      command = {1, 0, tools::limit_rad(cmd_angle / 57.3), 0};
+      command = {1, 0, component::limit_rad(cmd_angle / 57.3), 0};
       count++;
 
       cboard.send(command);

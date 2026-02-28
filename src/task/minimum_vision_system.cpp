@@ -29,10 +29,10 @@ int main(int argc, char * argv[])
 
   auto config_path = cli.get<std::string>("@config-path");
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
-  io::Camera camera(config_path);
-  io::DM_IMU dm_imu;
+  component::Exiter exiter;
+  component::Plotter plotter;
+  device::Camera camera(config_path);
+  device::DM_IMU dm_imu;
 
   auto_aim::multithread::MultiThreadDetector detector(config_path);
   auto_aim::Solver solver(config_path);
@@ -60,7 +60,7 @@ int main(int argc, char * argv[])
 
     solver.set_R_gimbal2world(q);
 
-    Eigen::Vector3d gimbal_pos = tools::eulers(solver.R_gimbal2world(), 2, 1, 0);
+    Eigen::Vector3d gimbal_pos = component::eulers(solver.R_gimbal2world(), 2, 1, 0);
 
     auto targets = tracker.track(armors, t);
 
@@ -68,7 +68,7 @@ int main(int argc, char * argv[])
 
     shooter.shoot(command, aimer, targets, gimbal_pos);
 
-    auto dt = tools::delta_time(t, last_t);
+    auto dt = component::delta_time(t, last_t);
     last_t = t;
 
     data["dt"] = dt;
@@ -94,14 +94,14 @@ int main(int argc, char * argv[])
 
     if (!targets.empty()) {
       auto target = targets.front();
-      tools::draw_text(img, fmt::format("[{}]", tracker.state()), {10, 30}, {255, 255, 255});
+      component::draw_text(img, fmt::format("[{}]", tracker.state()), {10, 30}, {255, 255, 255});
 
       // 当前帧target更新后
       std::vector<Eigen::Vector4d> armor_xyza_list = target.armor_xyza_list();
       for (const Eigen::Vector4d & xyza : armor_xyza_list) {
         auto image_points =
           solver.reproject_armor(xyza.head(3), xyza[3], target.armor_type, target.name);
-        tools::draw_points(img, image_points, {0, 255, 0});
+        component::draw_points(img, image_points, {0, 255, 0});
       }
 
       // aimer瞄准位置
@@ -110,9 +110,9 @@ int main(int argc, char * argv[])
       auto image_points =
         solver.reproject_armor(aim_xyza.head(3), aim_xyza[3], target.armor_type, target.name);
       if (aim_point.valid)
-        tools::draw_points(img, image_points, {0, 0, 255});  // red
+        component::draw_points(img, image_points, {0, 0, 255});  // red
       else
-        tools::draw_points(img, image_points, {255, 0, 0});  // blue
+        component::draw_points(img, image_points, {255, 0, 0});  // blue
 
       // 观测器内部数据
       Eigen::VectorXd x = target.ekf_x();

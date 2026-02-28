@@ -1,11 +1,11 @@
-#ifndef TOOLS__YAML_HPP
-#define TOOLS__YAML_HPP
+#ifndef COMPONENT__YAML_HPP
+#define COMPONENT__YAML_HPP
 
 #include <yaml-cpp/yaml.h>
 
 #include "src/component/logger.hpp"
 
-namespace tools
+namespace component
 {
 inline YAML::Node load(const std::string & path)
 {
@@ -28,6 +28,6 @@ inline T read(const YAML::Node & yaml, const std::string & key)
   exit(1);
 }
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__YAML_HPP
+#endif  // COMPONENT__YAML_HPP

@@ -1,7 +1,7 @@
-#ifndef TOOLS__EXITER_HPP
-#define TOOLS__EXITER_HPP
+#ifndef COMPONENT__EXITER_HPP
+#define COMPONENT__EXITER_HPP
 
-namespace tools
+namespace component
 {
 class Exiter
 {
@@ -11,6 +11,6 @@ public:
   bool exit() const;
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__EXITER_HPP
+#endif  // COMPONENT__EXITER_HPP

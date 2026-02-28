@@ -3,7 +3,7 @@
 #include "src/component/math_tools.hpp"
 #include "src/component/yaml.hpp"
 
-namespace io
+namespace device
 {
 CBoard::CBoard(const std::string & config_path)
 : mode(Mode::idle),
@@ -13,10 +13,10 @@ CBoard::CBoard(const std::string & config_path)
   can_(read_yaml(config_path), std::bind(&CBoard::callback, this, std::placeholders::_1))
 // 注意: callback的运行会早于Cboard构造函数的完成
 {
-  tools::logger()->info("[Cboard] Waiting for q...");
+  component::logger()->info("[Cboard] Waiting for q...");
   queue_.pop(data_ahead_);
   queue_.pop(data_behind_);
-  tools::logger()->info("[Cboard] Opened.");
+  component::logger()->info("[Cboard] Opened.");
 }
 
 Eigen::Quaterniond CBoard::imu_at(std::chrono::steady_clock::time_point timestamp)
@@ -61,7 +61,7 @@ void CBoard::send(Command command) const
   try {
     can_.write(&frame);
   } catch (const std::exception & e) {
-    tools::logger()->warn("{}", e.what());
+    component::logger()->warn("{}", e.what());
   }
 }
 
@@ -76,7 +76,7 @@ void CBoard::callback(const can_frame & frame)
     auto w = (int16_t)(frame.data[6] << 8 | frame.data[7]) / 1e4;
 
     if (std::abs(x * x + y * y + z * z + w * w - 1) > 1e-2) {
-      tools::logger()->warn("Invalid q: {} {} {} {}", w, x, y, z);
+      component::logger()->warn("Invalid q: {} {} {} {}", w, x, y, z);
       return;
     }
 
@@ -93,8 +93,8 @@ void CBoard::callback(const can_frame & frame)
     static auto last_log_time = std::chrono::steady_clock::time_point::min();
     auto now = std::chrono::steady_clock::now();
 
-    if (bullet_speed > 0 && tools::delta_time(now, last_log_time) >= 1.0) {
-      tools::logger()->info(
+    if (bullet_speed > 0 && component::delta_time(now, last_log_time) >= 1.0) {
+      component::logger()->info(
         "[CBoard] Bullet speed: {:.2f} m/s, Mode: {}, Shoot mode: {}, FT angle: {:.2f} rad",
         bullet_speed, MODES[mode], SHOOT_MODES[shoot_mode], ft_angle);
       last_log_time = now;
@@ -105,11 +105,11 @@ void CBoard::callback(const can_frame & frame)
 // 实现方式有待改进
 std::string CBoard::read_yaml(const std::string & config_path)
 {
-  auto yaml = tools::load(config_path);
+  auto yaml = component::load(config_path);
 
-  quaternion_canid_ = tools::read<int>(yaml, "quaternion_canid");
-  bullet_speed_canid_ = tools::read<int>(yaml, "bullet_speed_canid");
-  send_canid_ = tools::read<int>(yaml, "send_canid");
+  quaternion_canid_ = component::read<int>(yaml, "quaternion_canid");
+  bullet_speed_canid_ = component::read<int>(yaml, "bullet_speed_canid");
+  send_canid_ = component::read<int>(yaml, "send_canid");
 
   if (!yaml["can_interface"]) {
     throw std::runtime_error("Missing 'can_interface' in YAML configuration.");
@@ -118,4 +118,4 @@ std::string CBoard::read_yaml(const std::string & config_path)
   return yaml["can_interface"].as<std::string>();
 }
 
-}  // namespace io
+}  // namespace device

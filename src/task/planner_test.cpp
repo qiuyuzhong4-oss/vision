@@ -30,10 +30,10 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
+  component::Exiter exiter;
+  component::Plotter plotter;
 
-  io::Gimbal gimbal(config_path);
+  device::Gimbal gimbal(config_path);
   auto_aim::Planner planner(config_path);
   auto_aim::Target target(d, w, 0.2, 0.1);
 
@@ -50,7 +50,7 @@ int main(int argc, char * argv[])
       plan.pitch_acc);
 
     nlohmann::json data;
-    data["t"] = tools::delta_time(std::chrono::steady_clock::now(), t0);
+    data["t"] = component::delta_time(std::chrono::steady_clock::now(), t0);
 
     data["gimbal_yaw"] = gs.yaw;
     data["gimbal_yaw_vel"] = gs.yaw_vel;

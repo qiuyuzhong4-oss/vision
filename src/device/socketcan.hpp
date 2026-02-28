@@ -1,5 +1,5 @@
-#ifndef IO__SOCKETCAN_HPP
-#define IO__SOCKETCAN_HPP
+#ifndef DEVICE__SOCKETCAN_HPP
+#define DEVICE__SOCKETCAN_HPP
 
 #include <linux/can.h>
 #include <net/if.h>
@@ -19,7 +19,7 @@ using namespace std::chrono_literals;
 
 constexpr int MAX_EVENTS = 10;
 
-namespace io
+namespace device
 {
 class SocketCAN
 {
@@ -55,7 +55,7 @@ public:
     if (daemon_thread_.joinable()) daemon_thread_.join();
     if (read_thread_.joinable()) read_thread_.join();
     close();
-    tools::logger()->info("SocketCAN destructed.");
+    component::logger()->info("SocketCAN destructed.");
   }
 
   void write(can_frame * frame) const
@@ -113,14 +113,14 @@ private:
         try {
           read();
         } catch (const std::exception & e) {
-          tools::logger()->warn("SocketCAN::read() failed: {}", e.what());
+          component::logger()->warn("SocketCAN::read() failed: {}", e.what());
           ok_ = false;
           break;
         }
       }
     });
 
-    tools::logger()->info("SocketCAN opened.");
+    component::logger()->info("SocketCAN opened.");
   }
 
   void try_open()
@@ -128,7 +128,7 @@ private:
     try {
       open();
     } catch (const std::exception & e) {
-      tools::logger()->warn("SocketCAN::open() failed: {}", e.what());
+      component::logger()->warn("SocketCAN::open() failed: {}", e.what());
     }
   }
 
@@ -154,6 +154,6 @@ private:
   }
 };
 
-}  // namespace io
+}  // namespace device
 
-#endif  // IO__SOCKETCAN_HPP
+#endif  // DEVICE__SOCKETCAN_HPP

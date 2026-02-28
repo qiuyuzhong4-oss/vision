@@ -1,7 +1,7 @@
-#ifndef TOOLS__TRAJECTORY_HPP
-#define TOOLS__TRAJECTORY_HPP
+#ifndef COMPONENT__TRAJECTORY_HPP
+#define COMPONENT__TRAJECTORY_HPP
 
-namespace tools
+namespace component
 {
 struct Trajectory
 {
@@ -16,6 +16,6 @@ struct Trajectory
   Trajectory(const double v0, const double d, const double h);
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__TRAJECTORY_HPP
+#endif  // COMPONENT__TRAJECTORY_HPP

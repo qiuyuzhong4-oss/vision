@@ -65,7 +65,7 @@ PowerRune::PowerRune(
   }
   // error
   else {
-    tools::logger()->debug("[PowerRune] 识别出错!");
+    component::logger()->debug("[PowerRune] 识别出错!");
     unsolvable_ = true;
     return;
   }

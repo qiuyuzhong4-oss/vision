@@ -1,7 +1,7 @@
-#ifndef TOOLS__PID_HPP
-#define TOOLS__PID_HPP
+#ifndef COMPONENT__PID_HPP
+#define COMPONENT__PID_HPP
 
-namespace tools
+namespace component
 {
 class PID
 {
@@ -32,6 +32,6 @@ private:
   float last_fdb_ = 0.0f;  // 上次反馈值
 };
 
-}  // namespace tools
+}  // namespace component
 
-#endif  // TOOLS__PID_HPP
+#endif  // COMPONENT__PID_HPP

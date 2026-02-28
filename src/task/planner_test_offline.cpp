@@ -28,8 +28,8 @@ int main(int argc, char * argv[])
     return 0;
   }
 
-  tools::Exiter exiter;
-  tools::Plotter plotter;
+  component::Exiter exiter;
+  component::Plotter plotter;
 
   auto_aim::Planner planner(config_path);
   auto_aim::Target target(d, w, 0.2, 0.1);
@@ -42,7 +42,7 @@ int main(int argc, char * argv[])
     auto plan = planner.plan(target, 22);
 
     nlohmann::json data;
-    data["t"] = tools::delta_time(std::chrono::steady_clock::now(), t0);
+    data["t"] = component::delta_time(std::chrono::steady_clock::now(), t0);
 
     data["target_yaw"] = plan.target_yaw;
     data["target_pitch"] = plan.target_pitch;

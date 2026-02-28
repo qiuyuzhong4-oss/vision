@@ -22,13 +22,13 @@ int main(int argc, char * argv[])
     cli.printMessage();
     return 0;
   }
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
   auto config_path = cli.get<std::string>(0);
   auto device_name = cli.get<std::string>("name");
   auto display = cli.has("display");
 
-  io::USBCamera usbcam(device_name, config_path);
+  device::USBCamera usbcam(device_name, config_path);
 
   auto_aim::YOLO yolo(config_path, true);
 
@@ -39,10 +39,10 @@ int main(int argc, char * argv[])
     usbcam.read(img, timestamp);
     yolo.detect(img);
 
-    auto dt = tools::delta_time(timestamp, last_stamp);
+    auto dt = component::delta_time(timestamp, last_stamp);
     last_stamp = timestamp;
 
-    tools::logger()->info("{:.2f} fps", 1 / dt);
+    component::logger()->info("{:.2f} fps", 1 / dt);
     std::this_thread::sleep_for(10ms);
 
     if (!display) continue;

@@ -1,5 +1,5 @@
-#ifndef IO__USBCamera_HPP
-#define IO__USBCamera_HPP
+#ifndef DEVICE__USBCamera_HPP
+#define DEVICE__USBCamera_HPP
 
 #include <chrono>
 #include <iostream>
@@ -8,7 +8,7 @@
 
 #include "src/component/thread_safe_queue.hpp"
 
-namespace io
+namespace device
 {
 class USBCamera
 {
@@ -37,13 +37,13 @@ private:
   bool quit_, ok_;
   std::thread capture_thread_;
   std::thread daemon_thread_;
-  tools::ThreadSafeQueue<CameraData> queue_;
+  component::ThreadSafeQueue<CameraData> queue_;
 
   void try_open();
   void open();
   void close();
 };
 
-}  // namespace io
+}  // namespace device
 
 #endif

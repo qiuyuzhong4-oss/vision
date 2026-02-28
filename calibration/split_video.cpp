@@ -34,7 +34,7 @@ int main(int argc, char * argv[])
   auto end_index = cli.get<int>("end-index");
 
   // 初始化绘图器和退出器
-  tools::Exiter exiter;
+  component::Exiter exiter;
 
   // 构造视频和文本文件路径
   auto video_path = fmt::format("{}.avi", input_path);

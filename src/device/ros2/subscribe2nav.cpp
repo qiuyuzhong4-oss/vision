@@ -3,7 +3,7 @@
 #include <sstream>
 #include <vector>
 
-namespace io
+namespace device
 {
 
 Subscribe2Nav::Subscribe2Nav()
@@ -105,4 +105,4 @@ std::vector<int8_t> Subscribe2Nav::subscribe_autoaim_target()
   return msg.target_ids;
 }
 
-}  // namespace io
+}  // namespace device

@@ -25,13 +25,13 @@ int main(int argc, char * argv[])
   }
 
   // 初始化绘图器、录制器、退出器
-  tools::Plotter plotter;
-  tools::Recorder recorder;
-  tools::Exiter exiter;
+  component::Plotter plotter;
+  component::Recorder recorder;
+  component::Exiter exiter;
 
   // 初始化云台
-  io::Gimbal gimbal(config_path);
-  io::VisionToGimbal plan;
+  device::Gimbal gimbal(config_path);
+  device::VisionToGimbal plan;
   auto last_t = std::chrono::steady_clock::now();
   plan.yaw = 0;
   plan.yaw_vel = 0;
@@ -43,9 +43,9 @@ int main(int argc, char * argv[])
   while (!exiter.exit()) {
     auto now = std::chrono::steady_clock::now();
     auto gs = gimbal.state();
-    if(tools::delta_time(now, last_t) > 1.600) {
+    if(component::delta_time(now, last_t) > 1.600) {
         plan.mode = 2;
-        tools::logger()->debug("fire!");
+        component::logger()->debug("fire!");
         last_t = now;
     } else plan.mode = 1;
 

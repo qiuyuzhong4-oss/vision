@@ -35,8 +35,8 @@ int main(int argc, char * argv[])
   auto start_index = cli.get<int>("start-index");
   auto end_index = cli.get<int>("end-index");
 
-  tools::Plotter plotter;
-  tools::Exiter exiter;
+  component::Plotter plotter;
+  component::Exiter exiter;
 
   auto video_path = fmt::format("{}.avi", input_path);
   auto text_path = fmt::format("{}.txt", input_path);
@@ -52,7 +52,7 @@ int main(int argc, char * argv[])
   auto t0 = std::chrono::steady_clock::now();
 
   auto_aim::Target last_target;
-  io::Command last_command;
+  device::Command last_command;
   double last_t = -1;
 
   video.set(cv::CAP_PROP_POS_FRAMES, start_index);
@@ -93,13 +93,13 @@ int main(int argc, char * argv[])
     /// 调试输出
 
     auto finish = std::chrono::steady_clock::now();
-    tools::logger()->info(
+    component::logger()->info(
       "[{}] yolo: {:.1f}ms, tracker: {:.1f}ms, aimer: {:.1f}ms", frame_count,
-      tools::delta_time(tracker_start, yolo_start) * 1e3,
-      tools::delta_time(aimer_start, tracker_start) * 1e3,
-      tools::delta_time(finish, aimer_start) * 1e3);
+      component::delta_time(tracker_start, yolo_start) * 1e3,
+      component::delta_time(aimer_start, tracker_start) * 1e3,
+      component::delta_time(finish, aimer_start) * 1e3);
 
-    tools::draw_text(
+    component::draw_text(
       img,
       fmt::format(
         "command is {},{:.2f},{:.2f},shoot:{}", command.control, command.yaw * 57.3,
@@ -107,10 +107,10 @@ int main(int argc, char * argv[])
       {10, 60}, {154, 50, 205});
 
     Eigen::Quaternion gimbal_q = {w, x, y, z};
-    tools::draw_text(
+    component::draw_text(
       img,
       fmt::format(
-        "gimbal yaw{:.2f}", (tools::eulers(gimbal_q.toRotationMatrix(), 2, 1, 0) * 57.3)[0]),
+        "gimbal yaw{:.2f}", (component::eulers(gimbal_q.toRotationMatrix(), 2, 1, 0) * 57.3)[0]),
       {10, 90}, {255, 255, 255});
 
     nlohmann::json data;
@@ -128,7 +128,7 @@ int main(int argc, char * argv[])
     }
 
     Eigen::Quaternion q{w, x, y, z};
-    auto yaw = tools::eulers(q, 2, 1, 0)[0];
+    auto yaw = component::eulers(q, 2, 1, 0)[0];
     data["gimbal_yaw"] = yaw * 57.3;
     data["cmd_yaw"] = command.yaw * 57.3;
     data["shoot"] = command.shoot;
@@ -149,7 +149,7 @@ int main(int argc, char * argv[])
       for (const Eigen::Vector4d & xyza : armor_xyza_list) {
         auto image_points =
           solver.reproject_armor(xyza.head(3), xyza[3], target.armor_type, target.name);
-        tools::draw_points(img, image_points, {0, 255, 0});
+        component::draw_points(img, image_points, {0, 255, 0});
       }
 
       // aimer瞄准位置
@@ -157,7 +157,7 @@ int main(int argc, char * argv[])
       Eigen::Vector4d aim_xyza = aim_point.xyza;
       auto image_points =
         solver.reproject_armor(aim_xyza.head(3), aim_xyza[3], target.armor_type, target.name);
-      if (aim_point.valid) tools::draw_points(img, image_points, {0, 0, 255});
+      if (aim_point.valid) component::draw_points(img, image_points, {0, 0, 255});
 
       // 观测器内部数据
       Eigen::VectorXd x = target.ekf_x();

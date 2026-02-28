@@ -28,7 +28,7 @@ protected:
   Eigen::MatrixXd Q;
   Eigen::MatrixXd H;
   Eigen::MatrixXd R;
-  tools::ExtendedKalmanFilter ekf;
+  component::ExtendedKalmanFilter ekf;
   Eigen::VectorXd X_best;
   double lastangle = 0;
   double lasttime = 0;
@@ -63,7 +63,7 @@ public:
     // 测量噪声协方差矩阵                            //// 调整
     R << 0.05;
     // 创建扩展卡尔曼滤波器对象
-    ekf = tools::ExtendedKalmanFilter(x0, P0);
+    ekf = component::ExtendedKalmanFilter(x0, P0);
   }
 
   virtual void update(double angle, double nowtime) override
@@ -118,7 +118,7 @@ public:
 #ifdef PLOTJUGGLER
     nlohmann::json json_obj;
     json_obj["angle"] = X_best[0] * 180 / CV_PI;
-    tools::Plotter().plot(json_obj);
+    component::Plotter().plot(json_obj);
 #endif
     unsolvable = false;
     return;
@@ -185,7 +185,7 @@ public:
     // 测量噪声协方差矩阵                            //// 调整
     R << 0.05;
     // 创建扩展卡尔曼滤波器对象
-    ekf = tools::ExtendedKalmanFilter(x0, P0);
+    ekf = component::ExtendedKalmanFilter(x0, P0);
   }
 
   virtual void update(double angle, double nowtime) override
@@ -257,7 +257,7 @@ public:
     json_obj["a"] = X_best[2];
     json_obj["w"] = X_best[3];
     json_obj["theta"] = X_best[4];
-    tools::Plotter().plot(json_obj);
+    component::Plotter().plot(json_obj);
 #endif
   }
 
@@ -285,7 +285,7 @@ public:
   Eigen::MatrixXd Q;
   Eigen::MatrixXd H;
   Eigen::MatrixXd R;
-  tools::ExtendedKalmanFilter ekf;
+  component::ExtendedKalmanFilter ekf;
   Eigen::VectorXd X_best;
   XYZ_predictor()
   : x0(Eigen::VectorXd(3)),
@@ -308,7 +308,7 @@ public:
     // 测量噪声协方差矩阵                            //// 调整
     R << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0;
     // 创建扩展卡尔曼滤波器对象
-    ekf = tools::ExtendedKalmanFilter(x0, P0);
+    ekf = component::ExtendedKalmanFilter(x0, P0);
   }
 
   void kalman(Eigen::Vector3d & XYZ)
@@ -333,7 +333,7 @@ public:
     json_obj["x"] = X_best[0];
     json_obj["y"] = X_best[1];
     json_obj["z"] = X_best[2];
-    tools::Plotter().plot(json_obj);
+    component::Plotter().plot(json_obj);
 #endif
     XYZ = X_best;
   }

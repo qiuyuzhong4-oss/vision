@@ -6,7 +6,7 @@
 #include <random>
 #include <vector>
 
-namespace tools
+namespace component
 {
 
 class RansacSineFitter
@@ -47,4 +47,4 @@ private:
   int evaluate_inliers(double A, double omega, double phi, double C);
 };
 
-}  // namespace tools
+}  // namespace component

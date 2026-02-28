@@ -208,12 +208,12 @@ bool Detector::detect(Armor & armor, const cv::Mat & bgr_img)
     }
   }
 
-  // tools::logger()->debug(
+  // component::logger()->debug(
   // "min_distance_br_tr + min_distance_tl_bl is {}", min_distance_br_tr + min_distance_tl_bl);
   // std::vector<cv::Point2f> points2f{
   //   closest_left_lightbar->top, closest_left_lightbar->bottom, closest_right_lightbar->bottom,
   //   closest_right_lightbar->top};
-  // tools::draw_points(armor_roi, points2f, {0, 0, 255}, 2);
+  // component::draw_points(armor_roi, points2f, {0, 0, 255}, 2);
   // cv::imshow("armor_roi", armor_roi);
 
   if (
@@ -255,7 +255,7 @@ bool Detector::check_name(const Armor & armor) const
   if (name_ok && !confidence_ok) save(armor);
 
   // 出现 5号 则显示 debug 信息。但不过滤。
-  if (armor.name == ArmorName::five) tools::logger()->debug("See pattern 5");
+  if (armor.name == ArmorName::five) component::logger()->debug("See pattern 5");
 
   return name_ok && confidence_ok;
 }
@@ -268,7 +268,7 @@ bool Detector::check_type(const Armor & armor) const
 
   // 保存异常的图案，用于分类器的迭代
   if (!name_ok) {
-    tools::logger()->debug(
+    component::logger()->debug(
       "see strange armor: {} {}", ARMOR_TYPES[armor.type], ARMOR_NAMES[armor.name]);
     save(armor);
   }
@@ -314,18 +314,18 @@ ArmorType Detector::get_type(const Armor & armor)
   /// TODO: 25赛季是否还需要根据比例判断大小装甲？能否根据图案直接判断？
 
   if (armor.ratio > 3.0) {
-    // tools::logger()->debug(
+    // component::logger()->debug(
     //   "[Detector] get armor type by ratio: BIG {} {:.2f}", ARMOR_NAMES[armor.name], armor.ratio);
     return ArmorType::big;
   }
 
   if (armor.ratio < 2.5) {
-    // tools::logger()->debug(
+    // component::logger()->debug(
     //   "[Detector] get armor type by ratio: SMALL {} {:.2f}", ARMOR_NAMES[armor.name], armor.ratio);
     return ArmorType::small;
   }
 
-  // tools::logger()->debug("[Detector] get armor type by name: {}", ARMOR_NAMES[armor.name]);
+  // component::logger()->debug("[Detector] get armor type by name: {}", ARMOR_NAMES[armor.name]);
 
   // 英雄、基地只能是大装甲板
   if (armor.name == ArmorName::one || armor.name == ArmorName::base) {
@@ -356,14 +356,14 @@ void Detector::show_result(
   const std::list<Armor> & armors, int frame_count) const
 {
   auto detection = bgr_img.clone();
-  tools::draw_text(detection, fmt::format("[{}]", frame_count), {10, 30}, {255, 255, 255});
+  component::draw_text(detection, fmt::format("[{}]", frame_count), {10, 30}, {255, 255, 255});
 
   for (const auto & lightbar : lightbars) {
     auto info = fmt::format(
       "{:.1f} {:.1f} {:.1f} {}", lightbar.angle_error * 57.3, lightbar.ratio, lightbar.length,
       COLORS[lightbar.color]);
-    tools::draw_text(detection, info, lightbar.top, {0, 255, 255});
-    tools::draw_points(detection, lightbar.points, {0, 255, 255}, 3);
+    component::draw_text(detection, info, lightbar.top, {0, 255, 255});
+    component::draw_points(detection, lightbar.points, {0, 255, 255}, 3);
   }
 
   for (const auto & armor : armors) {
@@ -371,8 +371,8 @@ void Detector::show_result(
       "{:.2f} {:.2f} {:.1f} {:.2f} {} {}", armor.ratio, armor.side_ratio,
       armor.rectangular_error * 57.3, armor.confidence, ARMOR_NAMES[armor.name],
       ARMOR_TYPES[armor.type]);
-    tools::draw_points(detection, armor.points, {0, 255, 0});
-    tools::draw_text(detection, info, armor.left.bottom, {0, 255, 0});
+    component::draw_points(detection, armor.points, {0, 255, 0});
+    component::draw_text(detection, info, armor.left.bottom, {0, 255, 0});
   }
 
   cv::Mat binary_img2;

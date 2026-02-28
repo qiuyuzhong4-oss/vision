@@ -21,12 +21,12 @@ class Aimer
 public:
   Aimer(const std::string & config_path);
 
-  io::Command aim(
+  device::Command aim(
     Target & target, std::chrono::steady_clock::time_point & timestamp, double bullet_speed,
     bool to_now = true);
 
   auto_aim::Plan mpc_aim(
-    Target & target, std::chrono::steady_clock::time_point & timestamp, io::GimbalState gs,
+    Target & target, std::chrono::steady_clock::time_point & timestamp, device::GimbalState gs,
     bool to_now = true);
 
   double angle;      ///

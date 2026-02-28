@@ -34,7 +34,7 @@ public:
   void update(const Armor & armor);
 
   Eigen::VectorXd ekf_x() const;
-  const tools::ExtendedKalmanFilter & ekf() const;
+  const component::ExtendedKalmanFilter & ekf() const;
   std::vector<Eigen::Vector4d> armor_xyza_list() const;
 
   bool diverged() const;
@@ -52,7 +52,7 @@ private:
 
   bool is_switch_, is_converged_;
 
-  tools::ExtendedKalmanFilter ekf_;
+  component::ExtendedKalmanFilter ekf_;
   std::chrono::steady_clock::time_point t_;
 
   void update_ypda(const Armor & armor, int id);  // yaw pitch distance angle

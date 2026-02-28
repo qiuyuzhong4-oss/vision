@@ -1,6 +1,6 @@
 #include "img_tools.hpp"
 
-namespace tools
+namespace component
 {
 void draw_point(cv::Mat & img, const cv::Point & point, const cv::Scalar & color, int radius)
 {
@@ -28,4 +28,4 @@ void draw_text(
   cv::putText(img, text, point, cv::FONT_HERSHEY_SIMPLEX, font_scale, color, thickness);
 }
 
-}  // namespace tools
+}  // namespace component
