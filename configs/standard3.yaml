@@ -1,5 +1,5 @@
-enemy_color: "red"
-# enemy_color: "blue"
+# enemy_color: "red"
+enemy_color: "blue"
 
 #####-----神经网络参数-----#####
 yolo_name: yolov5
@@ -7,7 +7,7 @@ classify_model: assets/models/tiny_resnet.onnx
 yolo11_model_path: assets/models/yolo11.xml
 yolov8_model_path: assets/models/yolov8.xml
 yolov5_model_path: assets/models/yolov5.xml
-device: GPU
+device: CPU
 min_confidence: 0.8
 use_traditional: true
 
@@ -78,7 +78,7 @@ send_canid: 0xff
 can_interface: "can0"
 
 #####-----gimbal参数-----#####
-com_port: "/dev/gimbal"
+com_port: "/dev/ttyUSB0"
 yaw_kp: 0
 yaw_kd: 0
 pitch_kp: 0

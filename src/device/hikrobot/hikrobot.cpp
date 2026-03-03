@@ -138,8 +138,35 @@ void HikRobot::capture_start()
         {PixelType_Gvsp_BayerRG8, cv::COLOR_BayerRG2RGB},
         {PixelType_Gvsp_BayerGB8, cv::COLOR_BayerGB2RGB},
         {PixelType_Gvsp_BayerBG8, cv::COLOR_BayerBG2RGB}};
-      cv::cvtColor(img, dst_image, type_map.at(pixel_type));
-      img = dst_image;
+
+      auto it = type_map.find(pixel_type);
+      if (it != type_map.end()) {
+        cv::cvtColor(img, dst_image, it->second);
+        img = dst_image;
+      } else {
+        // 像素格式不在 map 中，尝试使用 SDK 转换
+        static bool warned = false;
+        if (!warned) {
+          component::logger()->warn("Unknown pixel type: {:#x}, using SDK conversion", pixel_type);
+          warned = true;
+        }
+        cv::Mat bgr_img(cv::Size(raw.stFrameInfo.nWidth, raw.stFrameInfo.nHeight), CV_8UC3);
+        cvt_param.pDstBuffer = bgr_img.data;
+        cvt_param.nDstBufferSize = bgr_img.total() * bgr_img.elemSize();
+        cvt_param.enDstPixelType = PixelType_Gvsp_BGR8_Packed;
+
+        ret = MV_CC_ConvertPixelType(handle_, &cvt_param);
+        if (ret == MV_OK) {
+          img = bgr_img;
+        } else {
+          component::logger()->warn("MV_CC_ConvertPixelType failed: {:#x}, using raw image", ret);
+          // 如果转换失败，尝试直接使用原始图像
+          if (img.channels() == 1) {
+            cv::cvtColor(img, dst_image, cv::COLOR_GRAY2BGR);
+            img = dst_image;
+          }
+        }
+      }
 
       queue_.push({img, timestamp});
 

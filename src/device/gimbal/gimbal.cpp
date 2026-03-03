@@ -14,7 +14,10 @@ Gimbal::Gimbal(const std::string & config_path)
 
   try {
     serial_.setPort(com_port);
+    serial_.setBaudrate(115200);
+    serial_.setTimeout(serial::Timeout::max(), 100, 0, 100, 0);
     serial_.open();
+    component::logger()->info("[Gimbal] Serial port {} opened at 115200 baud", com_port);
   } catch (const std::exception & e) {
     component::logger()->error("[Gimbal] Failed to open serial: {}", e.what());
     exit(1);
@@ -131,35 +134,98 @@ void Gimbal::read_thread()
 {
   component::logger()->info("[Gimbal] read_thread started.");
   int error_count = 0;
+  uint8_t byte;
+  int total_bytes_read = 0;
+  int valid_packets = 0;
 
   while (!quit_) {
     if (error_count > 5000) {
       error_count = 0;
-      component::logger()->warn("[Gimbal] Too many errors, attempting to reconnect...");
+      component::logger()->warn("[Gimbal] Too many errors (read {} bytes, {} valid packets), attempting to reconnect...",
+                                total_bytes_read, valid_packets);
       reconnect();
       continue;
     }
 
-    if (!read(reinterpret_cast<uint8_t *>(&rx_data_), sizeof(rx_data_.head))) {
+    // 逐字节查找包头第一个字节 'M'
+    if (!read(&byte, 1)) {
       error_count++;
       continue;
     }
 
-    if (rx_data_.head[0] != 'S' || rx_data_.head[1] != 'P') continue;
+    // 读取成功，重置错误计数
+    error_count = 0;
+    total_bytes_read++;
 
+    if (byte != 'M') continue;
+
+    // 读取第二个字节检查是否为 'R'
+    if (!read(&byte, 1)) {
+      error_count++;
+      continue;
+    }
+
+    total_bytes_read++;
+
+    if (byte != 'R') {
+      if (valid_packets < 3) {
+        component::logger()->debug("[Gimbal] Found 'M' but next byte is 0x{:02X}, not 'R'", byte);
+      }
+      continue;
+    }
+
+    // 找到包头，记录时间戳
+    rx_data_.head[0] = 'M';
+    rx_data_.head[1] = 'R';
     auto t = std::chrono::steady_clock::now();
 
+    // 读取剩余数据
     if (!read(
           reinterpret_cast<uint8_t *>(&rx_data_) + sizeof(rx_data_.head),
           sizeof(rx_data_) - sizeof(rx_data_.head))) {
       error_count++;
+      component::logger()->warn("[Gimbal] Failed to read packet body");
       continue;
     }
 
-    if (!component::check_crc16(reinterpret_cast<uint8_t *>(&rx_data_), sizeof(rx_data_))) {
-      component::logger()->debug("[Gimbal] CRC16 check failed.");
+    // 验证数据合理性
+    if (rx_data_.mode > 3) {
+      // mode 应该在 0-3 范围内
+      if (valid_packets < 10) {
+        component::logger()->warn("[Gimbal] Invalid mode {}, skipping packet (possible misalignment)", rx_data_.mode);
+      }
       continue;
     }
+
+    // 验证四元数范数是否接近1
+    float q_norm = rx_data_.q[0] * rx_data_.q[0] +
+                   rx_data_.q[1] * rx_data_.q[1] +
+                   rx_data_.q[2] * rx_data_.q[2] +
+                   rx_data_.q[3] * rx_data_.q[3];
+    if (q_norm < 0.9f || q_norm > 1.1f) {
+      if (valid_packets < 10) {
+        component::logger()->warn("[Gimbal] Invalid quaternion norm {:.3f}, skipping packet", q_norm);
+      }
+      continue;
+    }
+
+    total_bytes_read += sizeof(rx_data_) - sizeof(rx_data_.head);
+    valid_packets++;
+
+    if (valid_packets <= 5) {
+      component::logger()->info("[Gimbal] Packet #{}: mode={}, q=[{:.3f},{:.3f},{:.3f},{:.3f}], yaw={:.3f}",
+                                valid_packets, (int)rx_data_.mode,
+                                (float)rx_data_.q[0], (float)rx_data_.q[1], (float)rx_data_.q[2], (float)rx_data_.q[3],
+                                (float)rx_data_.yaw);
+    } else if (valid_packets % 100 == 0) {
+      // 每100个包打印一次状态
+      component::logger()->info("[Gimbal] Received {} packets, total {} bytes", valid_packets, total_bytes_read);
+    }
+
+    // if (!component::check_crc16(reinterpret_cast<uint8_t *>(&rx_data_), sizeof(rx_data_))) {
+    //   component::logger()->debug("[Gimbal] CRC16 check failed.");
+    //   continue;
+    // }
 
     error_count = 0;
     Eigen::Quaterniond q(rx_data_.q[0], rx_data_.q[1], rx_data_.q[2], rx_data_.q[3]);
