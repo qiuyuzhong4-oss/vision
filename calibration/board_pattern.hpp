@@ -78,7 +78,7 @@ inline bool find_pattern_points(
   else
     cv::cvtColor(img, gray, cv::COLOR_BGR2GRAY);
 
-  auto flags = cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE;
+  auto flags = cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE | cv::CALIB_CB_FAST_CHECK;
   auto success = cv::findChessboardCorners(gray, board_pattern.pattern_size, points, flags);
   if (!success) return false;
 

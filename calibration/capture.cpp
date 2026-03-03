@@ -1,16 +1,16 @@
 #include <fmt/core.h>
+#include <yaml-cpp/yaml.h>
 
 #include <filesystem>
 #include <fstream>
 #include <opencv2/opencv.hpp>
 
 #include "calibration/board_pattern.hpp"
-#include "src/device/camera.hpp"
-#include "src/device/cboard.hpp"
 #include "src/component/img_tools.hpp"
 #include "src/component/logger.hpp"
 #include "src/component/math_tools.hpp"
-#include "src/component/yaml.hpp"
+#include "src/device/camera.hpp"
+#include "src/device/gimbal/gimbal.hpp"
 
 const std::string keys =
   "{help h usage ?  |                          | 输出命令行参数说明}"
@@ -27,10 +27,13 @@ void write_q(const std::string q_path, const Eigen::Quaterniond & q)
 }
 
 void capture_loop(
-  const std::string & config_path, const std::string & output_folder,
-  const calibration::BoardPattern & board_pattern)
+  const std::string & config_path, const std::string & output_folder)
 {
-  device::CBoard cboard(config_path);
+  // 从配置文件加载标定板参数（支持 circles_grid 和 chessboard）
+  auto yaml = YAML::LoadFile(config_path);
+  auto board_pattern = calibration::load_board_pattern(yaml);
+
+  device::Gimbal gimbal(config_path);
   device::Camera camera(config_path);
   cv::Mat img;
   std::chrono::steady_clock::time_point timestamp;
@@ -38,7 +41,7 @@ void capture_loop(
   int count = 0;
   while (true) {
     camera.read(img, timestamp);
-    Eigen::Quaterniond q = cboard.imu_at(timestamp);
+    Eigen::Quaterniond q = gimbal.q(timestamp);
 
     // 在图像上显示欧拉角，用来判断imuabs系的xyz正方向，同时判断imu是否存在零漂
     auto img_with_ypr = img.clone();
@@ -48,7 +51,26 @@ void capture_loop(
     component::draw_text(img_with_ypr, fmt::format("X {:.2f}", zyx[2]), {40, 120}, {0, 0, 255});
 
     std::vector<cv::Point2f> centers_2d;
-    auto success = calibration::find_pattern_points(img, board_pattern, centers_2d);
+    bool success;
+    if (board_pattern.pattern_type == calibration::PatternType::chessboard) {
+      // 棋盘格检测很慢，先在缩小图上快速检测，再映射回原图做亚像素精化
+      cv::Mat small;
+      double scale = 0.5;
+      cv::resize(img, small, {}, scale, scale);
+      std::vector<cv::Point2f> small_pts;
+      success = calibration::find_pattern_points(small, board_pattern, small_pts);
+      if (success) {
+        for (auto & p : small_pts) { p.x /= scale; p.y /= scale; }
+        cv::Mat gray;
+        cv::cvtColor(img, gray, cv::COLOR_BGR2GRAY);
+        cv::cornerSubPix(
+          gray, small_pts, cv::Size(11, 11), cv::Size(-1, -1),
+          cv::TermCriteria(cv::TermCriteria::COUNT + cv::TermCriteria::EPS, 30, 1e-3));
+        centers_2d = std::move(small_pts);
+      }
+    } else {
+      success = calibration::find_pattern_points(img, board_pattern, centers_2d);
+    }
     cv::drawChessboardCorners(img_with_ypr, board_pattern.pattern_size, centers_2d, success);
     cv::resize(img_with_ypr, img_with_ypr, {}, 0.5, 0.5);  // 显示时缩小图片尺寸
 
@@ -69,7 +91,7 @@ void capture_loop(
     component::logger()->info("[{}] Saved in {}", count, output_folder);
   }
 
-  // 离开该作用域时，camera和cboard会自动关闭
+  // 离开该作用域时，camera和gimbal会自动关闭
 }
 
 int main(int argc, char * argv[])
@@ -82,17 +104,20 @@ int main(int argc, char * argv[])
   }
   auto config_path = cli.get<std::string>(0);
   auto output_folder = cli.get<std::string>("output-folder");
-  auto yaml = component::load(config_path);
-  auto board_pattern = calibration::load_board_pattern(yaml);
 
   // 新建输出文件夹
   std::filesystem::create_directory(output_folder);
 
+  // 从配置文件读取标定板类型和尺寸
+  auto yaml = YAML::LoadFile(config_path);
+  auto board_pattern = calibration::load_board_pattern(yaml);
   component::logger()->info(
-    "标定板类型: {}, 尺寸: {}x{}", calibration::pattern_name(board_pattern.pattern_type),
+    "标定板类型: {}, 尺寸: {}列{}行",
+    calibration::pattern_name(board_pattern.pattern_type),
     board_pattern.pattern_size.width, board_pattern.pattern_size.height);
+
   // 主循环，保存图片和对应四元数
-  capture_loop(config_path, output_folder, board_pattern);
+  capture_loop(config_path, output_folder);
 
   component::logger()->warn("注意四元数输出顺序为wxyz");
 
