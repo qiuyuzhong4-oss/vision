@@ -11,13 +11,14 @@ Gimbal::Gimbal(const std::string & config_path)
 {
   auto yaml = component::load(config_path);
   auto com_port = component::read<std::string>(yaml, "com_port");
+  auto baudrate = component::read<int>(yaml, "baudrate");
 
   try {
     serial_.setPort(com_port);
-    serial_.setBaudrate(115200);
+    serial_.setBaudrate(baudrate);
     serial_.setTimeout(serial::Timeout::max(), 100, 0, 100, 0);
     serial_.open();
-    component::logger()->info("[Gimbal] Serial port {} opened at 115200 baud", com_port);
+    component::logger()->info("[Gimbal] Serial port {} opened at {} baud", com_port, baudrate);
   } catch (const std::exception & e) {
     component::logger()->error("[Gimbal] Failed to open serial: {}", e.what());
     exit(1);
