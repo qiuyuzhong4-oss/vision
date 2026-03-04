@@ -1,0 +1,352 @@
+#include "rm_simpal_move/simple_move.hpp"
+
+namespace rm_simpal_move
+{
+
+    /**
+     * @brief PID 控制器计算
+     */
+    float PIDController::compute(float error, float dt)
+    {
+        if (dt <= 0.0f) return 0.0f;
+
+        integral += error * dt;
+        float derivative = (error - prev_error) / dt;
+        prev_error = error;
+
+        float output = kp * error + ki * integral + kd * derivative;
+
+        // 限幅
+        if (output > max_output) output = max_output;
+        if (output < -max_output) output = -max_output;
+
+        return output;
+    }
+
+    void PIDController::reset()
+    {
+        integral = 0.0f;
+        prev_error = 0.0f;
+    }
+
+    /**
+     * @brief 获取欧拉角
+     */
+    int8_t RMSimpleMove::AHRS_GetEulr(AHRS_Eulr_t *eulr, const geometry_msgs::msg::Quaternion &quat)
+    {
+        if (!eulr)
+            return -1;
+
+        const float sinr_cosp = 2.0f * (quat.w * quat.x + quat.y * quat.z);
+        const float cosr_cosp = 1.0f - 2.0f * (quat.x * quat.x + quat.y * quat.y);
+        eulr->pit = atan2f(sinr_cosp, cosr_cosp);
+
+        const float sinp = 2.0f * (quat.w * quat.y - quat.z * quat.x);
+        eulr->rol = fabsf(sinp) >= 1.0f ? copysignf(M_PI / 2.0f, sinp) : asinf(sinp);
+
+        const float siny_cosp = 2.0f * (quat.w * quat.z + quat.x * quat.y);
+        const float cosy_cosp = 1.0f - 2.0f * (quat.y * quat.y + quat.z * quat.z);
+        eulr->yaw = atan2f(siny_cosp, cosy_cosp);
+
+        return 0;
+    }
+
+    /**
+     * @brief 构造函数
+     */
+    RMSimpleMove::RMSimpleMove(const rclcpp::NodeOptions &options)
+        : Node("rm_simple_move", options),
+          tf_buffer_(this->get_clock()),
+          tf_listener_(tf_buffer_),
+          control_mode_(0),  // 默认 PID 模式
+          running_(true),
+          goal_reached_(false),
+          has_goal_(false),
+          pid_linear_x_(0.8f, 0.0f, 0.1f, 3.0f),
+          pid_linear_y_(0.8f, 0.0f, 0.1f, 3.0f),
+          pid_angular_(1.5f, 0.0f, 0.2f, 2.0f)
+    {
+        // 声明参数
+        this->declare_parameter("pid_linear_kp", 0.8);
+        this->declare_parameter("pid_linear_ki", 0.0);
+        this->declare_parameter("pid_linear_kd", 0.1);
+        this->declare_parameter("pid_angular_kp", 1.5);
+        this->declare_parameter("pid_angular_ki", 0.0);
+        this->declare_parameter("pid_angular_kd", 0.2);
+
+        // 读取参数
+        pid_linear_x_.kp = pid_linear_y_.kp = this->get_parameter("pid_linear_kp").as_double();
+        pid_linear_x_.ki = pid_linear_y_.ki = this->get_parameter("pid_linear_ki").as_double();
+        pid_linear_x_.kd = pid_linear_y_.kd = this->get_parameter("pid_linear_kd").as_double();
+        pid_angular_.kp = this->get_parameter("pid_angular_kp").as_double();
+        pid_angular_.ki = this->get_parameter("pid_angular_ki").as_double();
+        pid_angular_.kd = this->get_parameter("pid_angular_kd").as_double();
+
+        tf_broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(this);
+
+        // 定时器 10Hz
+        timer_ = this->create_wall_timer(
+            std::chrono::milliseconds(100),
+            std::bind(&RMSimpleMove::timer_callback, this)
+        );
+
+        // 订阅者
+        nav_goal_sub_ = this->create_subscription<rm_msgs::msg::NavGoal>(
+            "/nav_goal", 10,
+            std::bind(&RMSimpleMove::nav_goal_callback, this, std::placeholders::_1)
+        );
+
+        // 发布者
+        nav_goal_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>("/goal_pose", 10);
+        cmd_vel_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
+        nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>("/nav_status", 10);
+        current_pose_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>("/current_pose", 10);
+
+        last_time_ = this->get_clock()->now();
+
+        RCLCPP_INFO(this->get_logger(), "RMSimpleMove 启动");
+    }
+
+    /**
+     * @brief 析构函数
+     */
+    RMSimpleMove::~RMSimpleMove()
+    {
+        running_.store(false);
+    }
+
+    /**
+     * @brief 定时器回调
+     */
+    void RMSimpleMove::timer_callback()
+    {
+        if (!has_goal_) {
+            return;
+        }
+
+        try
+        {
+            // 获取当前位置
+            auto trans = tf_buffer_.lookupTransform("map", "base_link", tf2::TimePointZero);
+            AHRS_GetEulr(&current_eulr_, trans.transform.rotation);
+
+            // 发布当前位置
+            auto current_pose_msg = geometry_msgs::msg::PoseStamped();
+            current_pose_msg.header.stamp = this->get_clock()->now();
+            current_pose_msg.header.frame_id = "map";
+            current_pose_msg.pose.position.x = trans.transform.translation.x;
+            current_pose_msg.pose.position.y = trans.transform.translation.y;
+            current_pose_msg.pose.position.z = trans.transform.translation.z;
+            current_pose_msg.pose.orientation = trans.transform.rotation;
+            current_pose_pub_->publish(current_pose_msg);
+
+            // 发布目标点 TF
+            geometry_msgs::msg::TransformStamped goal_transform;
+            goal_transform.header.stamp = this->get_clock()->now();
+            goal_transform.header.frame_id = "map";
+            goal_transform.child_frame_id = "goal_pose";
+            goal_transform.transform.translation.x = goal_pose_.x;
+            goal_transform.transform.translation.y = goal_pose_.y;
+            goal_transform.transform.translation.z = 0.0;
+
+            tf2::Quaternion q;
+            q.setRPY(0, 0, goal_pose_.angle);
+            goal_transform.transform.rotation.x = q.x();
+            goal_transform.transform.rotation.y = q.y();
+            goal_transform.transform.rotation.z = q.z();
+            goal_transform.transform.rotation.w = q.w();
+
+            tf_broadcaster_->sendTransform(goal_transform);
+
+            // 计算目标点在 base_link 坐标系下的位置
+            geometry_msgs::msg::TransformStamped goal_in_base_link;
+            goal_in_base_link = tf_buffer_.lookupTransform("base_link", "goal_pose", tf2::TimePointZero);
+
+            float goal_x_in_base_link = goal_in_base_link.transform.translation.x;
+            float goal_y_in_base_link = goal_in_base_link.transform.translation.y;
+
+            // 判断是否到达
+            bool reached = is_goal_reached(goal_x_in_base_link, goal_y_in_base_link, goal_pose_.tolerance);
+
+            if (reached && !goal_reached_) {
+                goal_reached_ = true;
+                RCLCPP_INFO(this->get_logger(), "目标点已到达!");
+            } else if (!reached) {
+                goal_reached_ = false;
+            }
+
+            // 根据控制模式执行不同的控制策略
+            if (control_mode_ == 0) {
+                // PID 模式
+                publish_pid_control();
+            } else {
+                // NAV 模式
+                publish_nav_goal();
+            }
+
+            // 发布状态
+            publish_status();
+        }
+        catch (const tf2::TransformException &ex)
+        {
+            RCLCPP_WARN(this->get_logger(), "TF 变换失败: %s", ex.what());
+        }
+    }
+
+    /**
+     * @brief 发布 PID 控制指令
+     */
+    void RMSimpleMove::publish_pid_control()
+    {
+        try {
+            auto goal_in_base_link = tf_buffer_.lookupTransform("base_link", "goal_pose", tf2::TimePointZero);
+
+            float goal_x = goal_in_base_link.transform.translation.x;
+            float goal_y = goal_in_base_link.transform.translation.y;
+
+            // 计算时间差
+            rclcpp::Time current_time = this->get_clock()->now();
+            float dt = (current_time - last_time_).seconds();
+            last_time_ = current_time;
+
+            if (dt <= 0.0f || dt > 1.0f) {
+                dt = 0.1f;  // 防止异常值
+            }
+
+            // 计算角度误差
+            float angle_error = goal_pose_.angle - current_eulr_.yaw;
+            if (angle_error > M_PI) angle_error -= 2 * M_PI;
+            if (angle_error < -M_PI) angle_error += 2 * M_PI;
+
+            // PID 控制
+            float vx = pid_linear_x_.compute(goal_x, dt);
+            float vy = pid_linear_y_.compute(goal_y, dt);
+            float wz = pid_angular_.compute(angle_error, dt);
+
+            // 限速
+            float speed = std::sqrt(vx * vx + vy * vy);
+            if (speed > goal_pose_.max_speed) {
+                float scale = goal_pose_.max_speed / speed;
+                vx *= scale;
+                vy *= scale;
+            }
+
+            // 发布标准 cmd_vel
+            auto cmd_vel_msg = geometry_msgs::msg::Twist();
+            cmd_vel_msg.linear.x = vx;
+            cmd_vel_msg.linear.y = vy;
+            cmd_vel_msg.linear.z = 0.0;
+            cmd_vel_msg.angular.x = 0.0;
+            cmd_vel_msg.angular.y = 0.0;
+            cmd_vel_msg.angular.z = wz;
+            cmd_vel_pub_->publish(cmd_vel_msg);
+
+        } catch (const tf2::TransformException &ex) {
+            RCLCPP_WARN(this->get_logger(), "PID 控制 TF 失败: %s", ex.what());
+        }
+    }
+
+    /**
+     * @brief 发布导航目标
+     */
+    void RMSimpleMove::publish_nav_goal()
+    {
+        auto goal_msg = geometry_msgs::msg::PoseStamped();
+        goal_msg.header.stamp = this->get_clock()->now();
+        goal_msg.header.frame_id = "map";
+        goal_msg.pose.position.x = goal_pose_.x;
+        goal_msg.pose.position.y = goal_pose_.y;
+        goal_msg.pose.position.z = 0.0;
+
+        tf2::Quaternion q;
+        q.setRPY(0, 0, goal_pose_.angle);
+        goal_msg.pose.orientation.x = q.x();
+        goal_msg.pose.orientation.y = q.y();
+        goal_msg.pose.orientation.z = q.z();
+        goal_msg.pose.orientation.w = q.w();
+
+        nav_goal_pub_->publish(goal_msg);
+    }
+
+    /**
+     * @brief 发布状态信息
+     */
+    void RMSimpleMove::publish_status()
+    {
+        auto status_msg = rm_msgs::msg::NavStatus();
+
+        try {
+            auto goal_in_base_link = tf_buffer_.lookupTransform("base_link", "goal_pose", tf2::TimePointZero);
+            float dx = goal_in_base_link.transform.translation.x;
+            float dy = goal_in_base_link.transform.translation.y;
+            float distance = std::sqrt(dx * dx + dy * dy);
+
+            status_msg.distance = distance;
+
+            if (goal_reached_) {
+                status_msg.status = rm_msgs::msg::NavStatus::STATUS_REACHED;
+                status_msg.message = "已到达目标点";
+            } else {
+                status_msg.status = rm_msgs::msg::NavStatus::STATUS_NAVIGATING;
+                status_msg.message = control_mode_ == 0 ? "PID 控制中" : "导航中";
+            }
+
+            nav_status_pub_->publish(status_msg);
+
+        } catch (const tf2::TransformException &ex) {
+            status_msg.status = rm_msgs::msg::NavStatus::STATUS_FAILED;
+            status_msg.message = "TF 变换失败";
+            status_msg.distance = -1.0f;
+            nav_status_pub_->publish(status_msg);
+        }
+    }
+
+    /**
+     * @brief 导航目标回调
+     */
+    void RMSimpleMove::nav_goal_callback(const rm_msgs::msg::NavGoal::SharedPtr msg)
+    {
+        // 更新控制模式
+        uint8_t old_mode = control_mode_;
+        control_mode_ = msg->mode;
+
+        if (old_mode != control_mode_) {
+            // 重置 PID
+            pid_linear_x_.reset();
+            pid_linear_y_.reset();
+            pid_angular_.reset();
+
+            RCLCPP_INFO(this->get_logger(), "控制模式切换: %s -> %s",
+                        old_mode == 0 ? "PID" : "NAV",
+                        control_mode_ == 0 ? "PID" : "NAV");
+        }
+
+        // 更新目标点
+        goal_pose_.x = msg->target_x;
+        goal_pose_.y = msg->target_y;
+        goal_pose_.angle = msg->target_angle;
+        goal_pose_.max_speed = msg->max_speed;
+        goal_pose_.tolerance = msg->tolerance;
+
+        has_goal_ = true;
+        goal_reached_ = false;
+
+        // 重置 PID
+        pid_linear_x_.reset();
+        pid_linear_y_.reset();
+        pid_angular_.reset();
+
+        RCLCPP_INFO(this->get_logger(), "收到新目标: mode=%s, x=%.2f, y=%.2f, angle=%.2f",
+                    control_mode_ == 0 ? "PID" : "NAV",
+                    msg->target_x, msg->target_y, msg->target_angle);
+    }
+
+    /**
+     * @brief 判断是否到达目标
+     */
+    bool RMSimpleMove::is_goal_reached(float x, float y, float tolerance)
+    {
+        return std::sqrt(x * x + y * y) < tolerance;
+    }
+
+} // namespace rm_simpal_move
