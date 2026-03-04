@@ -94,6 +94,7 @@ private:
     std::atomic<bool> running_;
     std::atomic<bool> goal_reached_;
     std::atomic<bool> has_goal_;
+    std::atomic<bool> nav_goal_sent_;  // NAV 模式下目标是否已发送
 
     AHRS_Eulr_t current_eulr_;
     Goal_t goal_pose_;
