@@ -46,8 +46,8 @@ git clone https://github.com/goldenfishs/rm_msgs.git
 
 ### 输出话题
 
-#### `/cmd_vel` (geometry_msgs/Twist)
-标准速度控制指令
+#### `/cmd_vel_move` (geometry_msgs/Twist)
+统一的速度控制指令输出（底盘订阅此话题）
 - `linear.x`: x 方向线速度
 - `linear.y`: y 方向线速度
 - `angular.z`: z 轴角速度
@@ -147,8 +147,8 @@ ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
 
 **查看输出：**
 ```bash
-# 查看速度控制指令
-ros2 topic echo /cmd_vel
+# 查看速度控制指令（底盘订阅此话题）
+ros2 topic echo /cmd_vel_move
 
 # 查看导航状态
 ros2 topic echo /nav_status
@@ -166,13 +166,19 @@ ros2 topic echo /current_pose
 2. 通过 TF 获取当前位置 (map -> base_link)
 3. 计算目标点在 base_link 坐标系下的相对位置
 4. 使用 PID 控制器计算速度指令
-5. 发布标准 `/cmd_vel` 控制指令
+5. 发布到 `/cmd_vel_move`
 
 ### NAV 模式
 1. 接收目标点 `/nav_goal` (mode=1)
 2. 转换为 `geometry_msgs/PoseStamped` 格式
 3. 发布到 `/goal_pose` 给导航系统
-4. 导航系统负责路径规划并发布 `/cmd_vel`
+4. 导航系统输出 `/cmd_vel`
+5. `rm_simple_move` 订阅 `/cmd_vel` 并转发到 `/cmd_vel_move`
+
+**注意**: 导航系统内部流程为：
+```
+/goal_pose → Nav2 → /cmd_vel_nav → velocity_smoother → /cmd_vel
+```
 
 ### 状态发布
 - 实时发布当前位置到 `/current_pose`
@@ -186,12 +192,23 @@ ros2 topic echo /current_pose
 ```
 决策层 (Decision Layer)
     ↓ /nav_goal (mode + target)
+
 rm_simple_move (Bridge)
-    ↓ PID 模式: /cmd_vel (直接控制)
-    ↓ NAV 模式: /goal_pose → Navigation → /cmd_vel
-控制层 (Control Layer)
-    ← /cmd_vel (标准速度指令)
+    ├─ PID 模式: 直接计算 → /cmd_vel_move
+    └─ NAV 模式: /goal_pose → Navigation Stack
+                                    ↓
+                              /cmd_vel_nav → velocity_smoother → /cmd_vel
+                                                                      ↓
+                                                    rm_simple_move 转发 → /cmd_vel_move
+
+底盘驱动 (Chassis Driver)
+    ← /cmd_vel_move (统一的速度指令)
 ```
+
+**话题流向**:
+- **PID 模式**: `rm_simple_move` 直接计算并发布到 `/cmd_vel_move`
+- **NAV 模式**: `rm_simple_move` 发布 `/goal_pose` → Nav2 处理后输出 `/cmd_vel` → `rm_simple_move` 转发到 `/cmd_vel_move`
+- **底盘驱动**: 只订阅 `/cmd_vel_move`，避免冲突
 
 ---
 

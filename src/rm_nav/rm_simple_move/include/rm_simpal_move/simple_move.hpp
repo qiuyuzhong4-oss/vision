@@ -55,6 +55,7 @@ public:
 private:
     void timer_callback();
     void nav_goal_callback(const rm_msgs::msg::NavGoal::SharedPtr msg);
+    void cmd_vel_nav_callback(const geometry_msgs::msg::Twist::SharedPtr msg);
 
     int8_t AHRS_GetEulr(AHRS_Eulr_t *eulr, const geometry_msgs::msg::Quaternion &quat);
     bool is_goal_reached(float x, float y, float tolerance);
@@ -73,10 +74,11 @@ private:
 
     // Subscribers
     rclcpp::Subscription<rm_msgs::msg::NavGoal>::SharedPtr nav_goal_sub_;
+    rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_nav_sub_;
 
     // Publishers
     rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr nav_goal_pub_;
-    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_pub_;
+    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_move_pub_;
     rclcpp::Publisher<rm_msgs::msg::NavStatus>::SharedPtr nav_status_pub_;
     rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr current_pose_pub_;
 

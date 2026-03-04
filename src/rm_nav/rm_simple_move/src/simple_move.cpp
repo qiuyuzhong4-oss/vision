@@ -96,11 +96,23 @@ namespace rm_simpal_move
             std::bind(&RMSimpleMove::nav_goal_callback, this, std::placeholders::_1)
         );
 
+        cmd_vel_nav_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
+            "/cmd_vel", 10,
+            std::bind(&RMSimpleMove::cmd_vel_nav_callback, this, std::placeholders::_1)
+        );
+
         // 发布者
         nav_goal_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>("/goal_pose", 10);
-        cmd_vel_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
+        cmd_vel_move_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel_move", 10);
         nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>("/nav_status", 10);
         current_pose_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>("/current_pose", 10);
+
+        RCLCPP_INFO(this->get_logger(), "话题配置:");
+        RCLCPP_INFO(this->get_logger(), "  输入: /nav_goal");
+        RCLCPP_INFO(this->get_logger(), "  输出: /cmd_vel_move (统一输出)");
+        RCLCPP_INFO(this->get_logger(), "  PID模式: 直接计算发布到 /cmd_vel_move");
+        RCLCPP_INFO(this->get_logger(), "  NAV模式: /goal_pose → 导航 → /cmd_vel → 转发到 /cmd_vel_move");
+        RCLCPP_INFO(this->get_logger(), "  状态: /nav_status, /current_pose");
 
         last_time_ = this->get_clock()->now();
 
@@ -231,7 +243,7 @@ namespace rm_simpal_move
                 vy *= scale;
             }
 
-            // 发布标准 cmd_vel
+            // 发布标准 cmd_vel_move
             auto cmd_vel_msg = geometry_msgs::msg::Twist();
             cmd_vel_msg.linear.x = vx;
             cmd_vel_msg.linear.y = vy;
@@ -239,7 +251,7 @@ namespace rm_simpal_move
             cmd_vel_msg.angular.x = 0.0;
             cmd_vel_msg.angular.y = 0.0;
             cmd_vel_msg.angular.z = wz;
-            cmd_vel_pub_->publish(cmd_vel_msg);
+            cmd_vel_move_pub_->publish(cmd_vel_msg);
 
         } catch (const tf2::TransformException &ex) {
             RCLCPP_WARN(this->get_logger(), "PID 控制 TF 失败: %s", ex.what());
@@ -339,6 +351,17 @@ namespace rm_simpal_move
         RCLCPP_INFO(this->get_logger(), "收到新目标: mode=%s, x=%.2f, y=%.2f, angle=%.2f",
                     control_mode_ == 0 ? "PID" : "NAV",
                     msg->target_x, msg->target_y, msg->target_angle);
+    }
+
+    /**
+     * @brief 导航 cmd_vel 回调 (NAV 模式下转发)
+     */
+    void RMSimpleMove::cmd_vel_nav_callback(const geometry_msgs::msg::Twist::SharedPtr msg)
+    {
+        // 只在 NAV 模式下转发
+        if (control_mode_ == 1) {
+            cmd_vel_move_pub_->publish(*msg);
+        }
     }
 
     /**
