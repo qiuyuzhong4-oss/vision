@@ -2,18 +2,14 @@
 
 #include <cstdint>
 
-// 帧头定义
-#define FRAME_HEADER_0 'M'  // 0x4D
-#define FRAME_HEADER_1 'R'  // 0x52
-
-// 数据包 ID（已废弃，使用帧头识别）
-#define ID_MCU (0xC4)
-#define ID_REF (0xA8)
+// 数据包 ID 定义
+#define ID_MCU (0xC4)  // MCU 数据包
+#define ID_REF (0xA8)  // 裁判系统数据包
+#define ID_AI  (0xB5)  // AI 控制数据包
 
 // MCU 数据结构（MCU -> 上位机）
 typedef struct __attribute__((packed))
 {
-    uint8_t head[2];        // 帧头 'M' 'R'
     uint8_t mode;           // 0: 空闲, 1: 自瞄, 2: 小符, 3: 大符
     float q[4];             // 四元数 wxyz 顺序
     float yaw;              // 偏航角
@@ -26,11 +22,12 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
+    uint8_t id;         // 数据包 ID: 0xC4
     DataMCU_t data;
     uint16_t crc16;
 } PackageMCU_t;
 
-// 裁判系统数据结构（保持不变）
+// 裁判系统数据结构
 typedef struct __attribute__((packed))
 {
     uint16_t remain_hp;         // 剩余血量
@@ -40,7 +37,7 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
-    uint8_t id;
+    uint8_t id;         // 数据包 ID: 0xA8
     DataReferee_t data;
     uint16_t crc16;
 } PackageReferee_t;
@@ -48,7 +45,6 @@ typedef struct __attribute__((packed))
 // AI 控制数据结构（上位机 -> MCU）
 typedef struct __attribute__((packed))
 {
-    uint8_t head[2];     // 帧头 'M' 'R'
     uint8_t mode;        // 0: 不控制, 1: 控制云台但不开火, 2: 控制云台且开火
     float yaw;           // 目标偏航角
     float yaw_vel;       // 偏航角速度
@@ -64,6 +60,7 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
+    uint8_t id;         // 数据包 ID: 0xB5
     DataAI_t data;
     uint16_t crc16;
 } PackageAI_t;
