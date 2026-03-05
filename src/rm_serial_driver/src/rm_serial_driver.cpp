@@ -36,13 +36,24 @@ namespace rm_serial_driver
     RCLCPP_INFO(get_logger(), "========================================");
 
     // 创建发布者和订阅者
-    data_mcu_pub_ = this->create_publisher<rm_msgs::msg::DataMCU>(
-        topic_prefix + "/data_mcu", 10);
-    data_ref_pub_ = this->create_publisher<rm_msgs::msg::DataRef>(
-        topic_prefix + "/data_ref", 10);
+    data_mcu_pub_ = this->create_publisher<rm_msgs::msg::DataMCU>("/data_mcu", 10);
+    data_ref_pub_ = this->create_publisher<rm_msgs::msg::DataRef>("/data_ref", 10);
+
+    // 订阅视觉控制指令
     data_ai_sub_ = this->create_subscription<rm_msgs::msg::DataAI>(
-        topic_prefix + "/data_ai", 10,
+        "/gimbal/vision", 10,
         std::bind(&RMSerialDriver::data_ai_callback, this, std::placeholders::_1));
+
+    // 同时订阅导航控制指令（用于底盘控制）
+    auto chassis_sub = this->create_subscription<rm_msgs::msg::DataAI>(
+        "/cmd_vel_move", 10,
+        std::bind(&RMSerialDriver::data_ai_callback, this, std::placeholders::_1));
+
+    RCLCPP_INFO(get_logger(), "话题配置:");
+    RCLCPP_INFO(get_logger(), "  发布: /data_mcu (MCU状态)");
+    RCLCPP_INFO(get_logger(), "  发布: /data_ref (裁判系统)");
+    RCLCPP_INFO(get_logger(), "  订阅: /gimbal/vision (视觉控制)");
+    RCLCPP_INFO(get_logger(), "  订阅: /cmd_vel_move (导航控制)");
 
     // 打开串口
     if (open_port())
