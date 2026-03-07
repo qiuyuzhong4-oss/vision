@@ -145,5 +145,9 @@ if(USE_ROS2)
   add_executable(sentry_mpc src/task/sentry_mpc.cpp)
   target_link_libraries(sentry_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device rclcpp::rclcpp ${rm_msgs_TARGETS})
   ament_target_dependencies(sentry_mpc rclcpp rm_msgs)
+
+  add_executable(auto_aim_debug_mpc_ros src/task/auto_aim_debug_mpc_ros.cpp)
+  target_link_libraries(auto_aim_debug_mpc_ros ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim component device rclcpp::rclcpp ${rm_msgs_TARGETS})
+  ament_target_dependencies(auto_aim_debug_mpc_ros rclcpp rm_msgs)
 endif()
 

@@ -78,6 +78,7 @@ make -C build/ -j$(nproc)
 
 # 运行ROS2版本程序
 ./build/sentry_mpc configs/sentry.yaml
+./build/auto_aim_debug_mpc_ros configs/standard3.yaml
 ./build/capture_ros configs/calibration.yaml -o assets/img_with_q
 ```
 
@@ -98,11 +99,12 @@ make -C build/ -j$(nproc)
 | `balance_infantry` | 平衡步兵 | 需指定 |
 | `balance_infantry_mpc` | 平衡步兵（MPC规划） | 需指定 |
 | `auto_aim_debug_mpc` | 自瞄 MPC 调试 | 需指定 |
+| `auto_aim_debug_mpc_ros` | 自瞄 MPC 调试（ROS2） | 需指定 |
 | `auto_buff_debug` | 打符调试 | 需指定 |
 | `auto_buff_debug_mpc` | 打符 MPC 调试 | 需指定 |
 | `mt_auto_aim_debug` | 多线程自瞄调试 | 需指定 |
 
-**注意**：`sentry_mpc` 需要ROS2环境，只在检测到ROS2时才会编译。
+**注意**：`sentry_mpc` 和 `auto_aim_debug_mpc_ros` 需要ROS2环境，只在检测到ROS2时才会编译。
 
 ### 标定工具（calibration）
 
