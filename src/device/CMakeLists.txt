@@ -5,15 +5,22 @@ find_package(yaml-cpp REQUIRED)
 add_subdirectory(serial)
 
 # 创建目标 device
-add_library(device STATIC 
-    hikrobot/hikrobot.cpp    
-    mindvision/mindvision.cpp  
-    usbcamera/usbcamera.cpp  
+set(DEVICE_SOURCES
+    hikrobot/hikrobot.cpp
+    mindvision/mindvision.cpp
+    usbcamera/usbcamera.cpp
     camera.cpp
     cboard.cpp
     dm_imu/dm_imu.cpp
     gimbal/gimbal.cpp
 )
+
+# 如果启用ROS2，添加ROS2版本的gimbal
+if(USE_ROS2)
+    list(APPEND DEVICE_SOURCES gimbal/gimbal_ros.cpp)
+endif()
+
+add_library(device STATIC ${DEVICE_SOURCES})
 
 # hikrobot
 target_include_directories(device PUBLIC hikrobot/include)
@@ -36,3 +43,9 @@ else()
 endif()
 
 target_link_libraries(device MvCameraControl MVSDK usb-1.0 yaml-cpp serial)
+
+# 如果启用ROS2，添加ROS2依赖
+if(USE_ROS2)
+    target_include_directories(device PUBLIC ${rclcpp_INCLUDE_DIRS} ${rm_msgs_INCLUDE_DIRS})
+    target_link_libraries(device ${rclcpp_LIBRARIES})
+endif()

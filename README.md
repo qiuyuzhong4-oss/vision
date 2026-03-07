@@ -25,6 +25,7 @@
 - 运算平台：Intel NUC（i7-1260P / i7-1165G7）
 - 相机：海康 MV-CS016-10UC + 6mm 镜头
 - 下位机：RoboMaster C 型开发板（STM32F407）/ 达妙 MC02（STM32H7）
+- ROS2 Humble（可选，用于哨兵ROS2通信）
 
 ## 依赖安装
 
@@ -43,13 +44,44 @@
        nlohmann-json3-dev openssh-server screen
    ```
 
+3. ROS2 依赖（可选，用于哨兵）：
+   ```bash
+   # 安装 ROS2 Humble
+   sudo apt install ros-humble-desktop
+
+   # 编译 rm_msgs 包
+   cd ~/rm_msgs
+   source /opt/ros/humble/setup.bash
+   colcon build
+   ```
+
 ## 编译与运行
+
+### 标准编译（不含ROS2）
 
 ```bash
 cmake -B build
 make -C build/ -j$(nproc)
 ./build/auto_aim_test    # 运行测试
 ```
+
+### ROS2编译（哨兵专用）
+
+```bash
+# 设置ROS2环境
+source /opt/ros/humble/setup.bash
+source ~/rm_msgs/install/setup.bash
+
+# 编译
+cmake -B build
+make -C build/ -j$(nproc)
+
+# 运行ROS2版本程序
+./build/sentry_mpc configs/sentry.yaml
+./build/capture_ros configs/calibration.yaml -o assets/img_with_q
+```
+
+**注意**：CMake会自动检测ROS2环境，如果检测到ROS2和rm_msgs包，会自动启用ROS2支持并编译相关程序。
 
 ## 可执行目标
 
@@ -59,27 +91,31 @@ make -C build/ -j$(nproc)
 |------|------|----------|
 | `standard` | 步兵自瞄 | `configs/standard3.yaml` |
 | `standard_mpc` | 步兵自瞄（MPC 规划） | 需指定 |
+| `sentry_mpc` | 哨兵自瞄（ROS2通信） | 需指定 |
 | `uav` | 无人机自瞄 + 打符 | `configs/uav.yaml` |
 | `uav_debug` | 无人机调试（含可视化） | `configs/uav.yaml` |
 | `mt_standard` | 多线程步兵 | 需指定 |
-| `sentry` | 哨兵 | `configs/sentry.yaml` |
-| `sentry_multithread` | 哨兵多线程 | `configs/sentry.yaml` |
-| `sentry_debug` | 哨兵调试 | `configs/sentry.yaml` |
-| `sentry_bp` | 哨兵（带弹道预测） | `configs/sentry.yaml` |
+| `balance_infantry` | 平衡步兵 | 需指定 |
+| `balance_infantry_mpc` | 平衡步兵（MPC规划） | 需指定 |
 | `auto_aim_debug_mpc` | 自瞄 MPC 调试 | 需指定 |
 | `auto_buff_debug` | 打符调试 | 需指定 |
 | `auto_buff_debug_mpc` | 打符 MPC 调试 | 需指定 |
 | `mt_auto_aim_debug` | 多线程自瞄调试 | 需指定 |
 
+**注意**：`sentry_mpc` 需要ROS2环境，只在检测到ROS2时才会编译。
+
 ### 标定工具（calibration）
 
-| 目标 | 说明 |
-|------|------|
-| `capture` | 采集标定图像 |
-| `calibrate_camera` | 相机内参标定 |
-| `calibrate_handeye` | 手眼标定 |
-| `calibrate_robotworld_handeye` | 机器人-世界手眼标定 |
-| `split_video` | 视频拆帧 |
+| 目标 | 说明 | 通信方式 |
+|------|------|----------|
+| `capture` | 采集标定图像 | 串口 |
+| `capture_ros` | 采集标定图像（ROS2） | ROS2话题 |
+| `calibrate_camera` | 相机内参标定 | - |
+| `calibrate_handeye` | 手眼标定 | - |
+| `calibrate_robotworld_handeye` | 机器人-世界手眼标定 | - |
+| `split_video` | 视频拆帧 | - |
+
+**注意**：`capture_ros` 需要ROS2环境，只在检测到ROS2时才会编译。
 
 ### 测试用例（test）
 
@@ -225,11 +261,78 @@ make -C build/ -j$(nproc)
 
 ### 4. ROS2 通信（哨兵专有）
 
+**rm_msgs 自定义消息**
+
 | 方向 | 话题 | 消息类型 | 内容 |
 |------|------|----------|------|
-| 发布 | `auto_aim_target_pos` | `std_msgs/String` | CSV: "x,y,z,w" |
-| 订阅 | `enemy_status` | `sp_msgs/EnemyStatusMsg` | 无敌敌人 ID 列表 |
-| 订阅 | `autoaim_target` | `sp_msgs/AutoaimTargetMsg` | 目标敌人 ID 列表 |
+| 发布 | `data_aim` | `rm_msgs/DataAim` | 视觉控制指令 |
+| 订阅 | `data_mcu` | `rm_msgs/DataMCU` | MCU状态数据 |
+
+**DataAim 消息定义（视觉 → MCU）**
+
+```
+uint8 mode          # 0: 不控制, 1: 控制云台但不开火, 2: 控制云台且开火
+float32 yaw         # 目标偏航角 (rad)
+float32 yaw_vel     # 偏航角速度 (rad/s)
+float32 yaw_acc     # 偏航角加速度 (rad/s²)
+float32 pitch       # 目标俯仰角 (rad)
+float32 pitch_vel   # 俯仰角速度 (rad/s)
+float32 pitch_acc   # 俯仰角加速度 (rad/s²)
+```
+
+**DataMCU 消息定义（MCU → 视觉）**
+
+```
+uint8 mode              # 0: 空闲, 1: 自瞄, 2: 小符, 3: 大符
+float32 q0              # 四元数 w
+float32 q1              # 四元数 x
+float32 q2              # 四元数 y
+float32 q3              # 四元数 z
+float32 yaw             # 偏航角 (rad)
+float32 yaw_vel         # 偏航角速度 (rad/s)
+float32 pitch           # 俯仰角 (rad)
+float32 pitch_vel       # 俯仰角速度 (rad/s)
+float32 bullet_speed    # 弹速 (m/s)
+uint16 bullet_count     # 子弹累计发送次数
+```
+
+**ROS2 程序使用说明**
+
+1. 编译 rm_msgs 包：
+   ```bash
+   cd ~/rm_msgs
+   source /opt/ros/humble/setup.bash
+   colcon build
+   ```
+
+2. 编译视觉程序：
+   ```bash
+   cd /home/robofish/MOVE_AI
+   source /opt/ros/humble/setup.bash
+   source ~/rm_msgs/install/setup.bash
+   cmake -B build
+   make -C build/ sentry_mpc capture_ros -j$(nproc)
+   ```
+
+3. 运行程序：
+   ```bash
+   # 运行哨兵自瞄
+   source /opt/ros/humble/setup.bash
+   source ~/rm_msgs/install/setup.bash
+   ./build/sentry_mpc configs/sentry.yaml
+
+   # 运行标定采集
+   ./build/capture_ros configs/calibration.yaml -o assets/img_with_q
+   ```
+
+**ROS2 兼容性说明**
+
+- 项目支持条件编译，自动检测ROS2环境
+- 如果未安装ROS2，只编译串口/CAN版本的程序
+- 如果安装了ROS2和rm_msgs，会额外编译ROS2版本：
+  - `sentry_mpc`: 使用ROS2通信的哨兵自瞄程序
+  - `capture_ros`: 使用ROS2通信的标定采集程序
+- ROS2版本与串口版本功能完全相同，只是通信方式不同
 
 ### 5. 协议总览
 
@@ -238,4 +341,4 @@ make -C build/ -j$(nproc)
 | CBoard | CAN | 1Mbps | 8B | — | C 板 (STM32F407) |
 | Gimbal | 串口 | 可配置 | 29/43B | CRC16 | 达妙 MC02 (STM32H7) |
 | DM IMU | 串口 | 921600 | 57B | CRC16 | 达妙 IMU |
-| ROS2 | TCP/IP | — | 可变 | — | 导航系统 |
+| ROS2 | DDS | — | 可变 | DDS | 哨兵导航系统 |

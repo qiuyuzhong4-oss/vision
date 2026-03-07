@@ -15,6 +15,22 @@ find_package(nlohmann_json REQUIRED)
 set(OpenVINO_DIR "/opt/intel/openvino_2024.6.0/runtime/cmake/")
 find_package(OpenVINO REQUIRED)
 
+# 尝试查找ROS2
+find_package(ament_cmake QUIET)
+find_package(rclcpp QUIET)
+
+if(ament_cmake_FOUND AND rclcpp_FOUND)
+  message(STATUS "ROS2 found, enabling ROS2 support")
+  set(USE_ROS2 ON)
+  add_definitions(-DUSE_ROS2)
+
+  # 查找rm_msgs包
+  find_package(rm_msgs REQUIRED)
+else()
+  message(STATUS "ROS2 not found, building without ROS2 support")
+  set(USE_ROS2 OFF)
+endif()
+
 include_directories(${EIGEN3_INCLUDE_DIR})
 include_directories(${OpenCV_INCLUDE_DIRS})
 include_directories(${PROJECT_SOURCE_DIR})
@@ -40,6 +56,13 @@ target_link_libraries(calibrate_camera ${OpenCV_LIBS} fmt::fmt yaml-cpp componen
 target_link_libraries(calibrate_handeye ${OpenCV_LIBS} fmt::fmt yaml-cpp component)
 target_link_libraries(calibrate_robotworld_handeye ${OpenCV_LIBS} fmt::fmt yaml-cpp component)
 target_link_libraries(split_video ${OpenCV_LIBS} fmt::fmt component)
+
+# ROS2版本的capture
+if(USE_ROS2)
+  add_executable(capture_ros calibration/capture_ros.cpp)
+  target_link_libraries(capture_ros ${OpenCV_LIBS} fmt::fmt yaml-cpp component device rclcpp::rclcpp ${rm_msgs_TARGETS})
+  ament_target_dependencies(capture_ros rclcpp rm_msgs)
+endif()
 
 ##################tests##################
 add_executable(auto_aim_test src/task/test/auto_aim_test.cpp)
@@ -116,4 +139,11 @@ target_link_libraries(balance_infantry ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann
 
 add_executable(balance_infantry_mpc src/task/balance_infantry_mpc.cpp)
 target_link_libraries(balance_infantry_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device)
+
+################## ROS2 tasks ##################
+if(USE_ROS2)
+  add_executable(sentry_mpc src/task/sentry_mpc.cpp)
+  target_link_libraries(sentry_mpc ${OpenCV_LIBS} fmt::fmt yaml-cpp nlohmann_json::nlohmann_json auto_aim auto_buff component device rclcpp::rclcpp ${rm_msgs_TARGETS})
+  ament_target_dependencies(sentry_mpc rclcpp rm_msgs)
+endif()
 
