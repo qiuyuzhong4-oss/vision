@@ -342,18 +342,15 @@ namespace rm_simpal_move
             status_msg.distance = distance;
 
             if (goal_reached_) {
-                status_msg.status = rm_msgs::msg::NavStatus::STATUS_REACHED;
-                status_msg.message = "已到达目标点";
+                status_msg.status = 2;  // 到达目标
             } else {
-                status_msg.status = rm_msgs::msg::NavStatus::STATUS_NAVIGATING;
-                status_msg.message = control_mode_ == 0 ? "PID 控制中" : "导航中";
+                status_msg.status = 1;  // 运行中
             }
 
             nav_status_pub_->publish(status_msg);
 
         } catch (const tf2::TransformException &ex) {
-            status_msg.status = rm_msgs::msg::NavStatus::STATUS_FAILED;
-            status_msg.message = "TF 变换失败";
+            status_msg.status = 3;  // 失败
             status_msg.distance = -1.0f;
             nav_status_pub_->publish(status_msg);
         }
@@ -366,7 +363,7 @@ namespace rm_simpal_move
     {
         // 更新控制模式
         uint8_t old_mode = control_mode_;
-        control_mode_ = msg->mode;
+        control_mode_ = msg->control_mode;
 
         if (old_mode != control_mode_) {
             // 重置 PID
@@ -380,9 +377,9 @@ namespace rm_simpal_move
         }
 
         // 更新目标点
-        goal_pose_.x = msg->target_x;
-        goal_pose_.y = msg->target_y;
-        goal_pose_.angle = msg->target_angle;
+        goal_pose_.x = msg->x;
+        goal_pose_.y = msg->y;
+        goal_pose_.angle = msg->angle;
         goal_pose_.max_speed = msg->max_speed;
         goal_pose_.tolerance = msg->tolerance;
 
@@ -397,7 +394,7 @@ namespace rm_simpal_move
 
         RCLCPP_INFO(this->get_logger(), "收到新目标: mode=%s, x=%.2f, y=%.2f, angle=%.2f",
                     control_mode_ == 0 ? "PID" : "NAV",
-                    msg->target_x, msg->target_y, msg->target_angle);
+                    msg->x, msg->y, msg->angle);
 
         // 如果是 NAV 模式，立即发送导航目标
         if (control_mode_ == 1) {

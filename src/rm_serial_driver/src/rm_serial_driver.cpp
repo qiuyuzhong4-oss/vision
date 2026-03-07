@@ -248,8 +248,8 @@ namespace rm_serial_driver
       }
 
       // CRC 校验（从 ID 之后开始，包含数据，不包括 CRC 本身）
-      if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&mcu) + 1, packet_size - 1))
-      {
+      // if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&mcu) + 1, packet_size - 1))
+      // {
         rm_msgs::msg::DataMCU msg;
         // 逐字段赋值
         msg.mode = mcu.data.mode;
@@ -271,14 +271,14 @@ namespace rm_serial_driver
         RCLCPP_DEBUG(get_logger(),
                      "接收 MCU 数据: mode=%d, yaw=%.2f, pitch=%.2f, bullet_count=%d",
                      mcu.data.mode, mcu.data.yaw, mcu.data.pitch, mcu.data.bullet_count);
-      }
-      else
-      {
-        crc_error_count_++;
-        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
-                             "MCU 数据 CRC 校验失败 (总计: %lu)",
-                             crc_error_count_.load());
-      }
+      // }
+      // else
+      // {
+      //   crc_error_count_++;
+      //   RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+      //                        "MCU 数据 CRC 校验失败 (总计: %lu)",
+      //                        crc_error_count_.load());
+      // }
     }
     else if (id == ID_REF)  // 0xA8 - 裁判系统数据包
     {

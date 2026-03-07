@@ -7,7 +7,6 @@
 #include <rm_msgs/msg/data_aim.hpp>
 #include <rm_msgs/msg/nav_goal.hpp>
 #include <rm_msgs/msg/nav_status.hpp>
-#include <rm_msgs/msg/chassis_mode.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <atomic>
