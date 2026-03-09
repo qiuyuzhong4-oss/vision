@@ -200,7 +200,7 @@ void TebLocalPlannerROS::configure(
 
   auto node = std::dynamic_pointer_cast<nav2_util::LifecycleNode>(nh_.lock());
   if (!node) {
-    throw nav2_core::ControllerException(
+    throw nav2_core::PlannerException(
       "Failed to cast controller parent node to nav2_util::LifecycleNode");
   }
   logger_ = node->get_logger();
