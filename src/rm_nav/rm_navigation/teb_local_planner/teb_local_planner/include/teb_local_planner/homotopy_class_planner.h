@@ -54,6 +54,7 @@
 #include <std_msgs/msg/color_rgba.hpp>
 
 #include <rclcpp/rclcpp.hpp>
+#include <nav2_util/lifecycle_node.hpp>
 
 #include "teb_local_planner/planner_interface.h"
 #include "teb_local_planner/teb_config.h"

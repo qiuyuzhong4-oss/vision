@@ -41,6 +41,7 @@
 
 #include <math.h>
 
+#include <nav2_util/lifecycle_node.hpp>
 
 // teb stuff
 #include "teb_local_planner/teb_config.h"
@@ -130,12 +131,12 @@ public:
    */
   TebOptimalPlanner(nav2_util::LifecycleNode::SharedPtr node, const TebConfig& cfg, ObstContainer* obstacles = NULL,
                     TebVisualizationPtr visual = TebVisualizationPtr(), const ViaPointContainer* via_points = NULL);
-  
+
   /**
    * @brief Destruct the optimal planner.
    */
   virtual ~TebOptimalPlanner();
-  
+
   /**
     * @brief Initializes the optimal planner
     * @param node Shared pointer for rclcpp::Node

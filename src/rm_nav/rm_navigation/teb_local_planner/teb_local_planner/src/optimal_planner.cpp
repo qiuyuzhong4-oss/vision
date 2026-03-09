@@ -64,11 +64,11 @@ namespace teb_local_planner
 
 TebOptimalPlanner::TebOptimalPlanner() : cfg_(nullptr), obstacles_(NULL), via_points_(NULL), cost_(HUGE_VAL), prefer_rotdir_(RotType::none),
                                          initialized_(false), optimized_(false)
-{    
+{
 }
-  
+
 TebOptimalPlanner::TebOptimalPlanner(nav2_util::LifecycleNode::SharedPtr node, const TebConfig& cfg, ObstContainer* obstacles, TebVisualizationPtr visual, const ViaPointContainer* via_points)
-{    
+{
   initialize(node, cfg, obstacles, visual, via_points);
 }
 
@@ -76,7 +76,7 @@ TebOptimalPlanner::~TebOptimalPlanner()
 {
   clearGraph();
   // free dynamically allocated memory
-  //if (optimizer_) 
+  //if (optimizer_)
   //  g2o::Factory::destroy();
   //g2o::OptimizationAlgorithmFactory::destroy();
   //g2o::HyperGraphActionLibrary::destroy();
