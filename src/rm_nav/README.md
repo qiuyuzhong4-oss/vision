@@ -6,9 +6,9 @@ RoboMaster比赛
 纯mid360激光雷达导航项目
 
 
-ros2 launch rm_nav_bringup bringup_sim.launch.py \
-    world:=RMUL2026 \
-    mode:=mapping \
+ros2 launch rm_nav_bringup bringup_real.launch.py \
+    world:=RUML \
+    mode:=nav \
     lio:=fastlio \
     lio_rviz:=True \
     nav_rviz:=True

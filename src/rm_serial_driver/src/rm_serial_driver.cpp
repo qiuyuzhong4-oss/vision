@@ -41,7 +41,7 @@ namespace rm_serial_driver
 
     // 订阅视觉控制指令
     data_ai_sub_ = this->create_subscription<rm_msgs::msg::DataAI>(
-        "/gimbal/vision", 10,
+        "/data_ai", 10,
         std::bind(&RMSerialDriver::data_ai_callback, this, std::placeholders::_1));
 
     // 同时订阅导航控制指令（用于底盘控制）
@@ -52,7 +52,7 @@ namespace rm_serial_driver
     RCLCPP_INFO(get_logger(), "话题配置:");
     RCLCPP_INFO(get_logger(), "  发布: /data_mcu (MCU状态)");
     RCLCPP_INFO(get_logger(), "  发布: /data_ref (裁判系统)");
-    RCLCPP_INFO(get_logger(), "  订阅: /gimbal/vision (视觉控制)");
+    RCLCPP_INFO(get_logger(), "  订阅: /data_aim (视觉控制)");
     RCLCPP_INFO(get_logger(), "  订阅: /cmd_vel_move (导航控制)");
 
     // 打开串口

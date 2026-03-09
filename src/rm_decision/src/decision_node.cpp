@@ -25,7 +25,7 @@ DecisionNode::DecisionNode(const rclcpp::NodeOptions &options)
     std::bind(&DecisionNode::data_ref_callback, this, std::placeholders::_1));
 
   data_aim_sub_ = this->create_subscription<rm_msgs::msg::DataAim>(
-    "/vision/aim", 10,
+    "/data_aim", 10,
     std::bind(&DecisionNode::data_aim_callback, this, std::placeholders::_1));
 
   nav_status_sub_ = this->create_subscription<rm_msgs::msg::NavStatus>(

@@ -198,7 +198,11 @@ void TebLocalPlannerROS::configure(
     std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros) {
   nh_ = parent;
 
-  auto node = nh_.lock();
+  auto node = std::dynamic_pointer_cast<nav2_util::LifecycleNode>(nh_.lock());
+  if (!node) {
+    throw nav2_core::ControllerException(
+      "Failed to cast controller parent node to nav2_util::LifecycleNode");
+  }
   logger_ = node->get_logger();
   clock_ = node->get_clock();
 
