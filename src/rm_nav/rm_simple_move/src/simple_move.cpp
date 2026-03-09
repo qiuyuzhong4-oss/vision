@@ -105,7 +105,6 @@ namespace rm_simpal_move
         // 发布者
         cmd_vel_move_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel_move", 10);
         nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>("/nav_status", 10);
-        current_pose_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>("/current_pose", 10);
 
         // Action Client
         nav_action_client_ = rclcpp_action::create_client<NavigateToPose>(this, "/navigate_to_pose");
@@ -115,7 +114,7 @@ namespace rm_simpal_move
         RCLCPP_INFO(this->get_logger(), "  输出: /cmd_vel_move (统一输出)");
         RCLCPP_INFO(this->get_logger(), "  PID模式: 直接计算发布到 /cmd_vel_move");
         RCLCPP_INFO(this->get_logger(), "  NAV模式: Action /navigate_to_pose → 导航 → /cmd_vel → 转发到 /cmd_vel_move");
-        RCLCPP_INFO(this->get_logger(), "  状态: /nav_status, /current_pose");
+        RCLCPP_INFO(this->get_logger(), "  状态: /nav_status");
 
         last_time_ = this->get_clock()->now();
 
@@ -140,19 +139,13 @@ namespace rm_simpal_move
             // 获取当前位置（始终发布，不管有没有目标）
             auto trans = tf_buffer_.lookupTransform("map", "base_link", tf2::TimePointZero, tf2::durationFromSec(0.5));
             AHRS_GetEulr(&current_eulr_, trans.transform.rotation);
+            const float current_x = trans.transform.translation.x;
+            const float current_y = trans.transform.translation.y;
+            const float current_angle = current_eulr_.yaw;
 
-            // 发布当前位置
-            auto current_pose_msg = geometry_msgs::msg::PoseStamped();
-            current_pose_msg.header.stamp = this->get_clock()->now();
-            current_pose_msg.header.frame_id = "map";
-            current_pose_msg.pose.position.x = trans.transform.translation.x;
-            current_pose_msg.pose.position.y = trans.transform.translation.y;
-            current_pose_msg.pose.position.z = trans.transform.translation.z;
-            current_pose_msg.pose.orientation = trans.transform.rotation;
-            current_pose_pub_->publish(current_pose_msg);
-
-            // 如果没有目标，只发布当前位置，不执行控制
+            // 如果没有目标，仅发布当前位置状态，不执行控制
             if (!has_goal_) {
+                publish_status(current_x, current_y, current_angle);
                 return;
             }
 
@@ -204,7 +197,7 @@ namespace rm_simpal_move
             }
 
             // 发布状态
-            publish_status();
+            publish_status(current_x, current_y, current_angle);
         }
         catch (const tf2::TransformException &ex)
         {
@@ -329,9 +322,19 @@ namespace rm_simpal_move
     /**
      * @brief 发布状态信息
      */
-    void RMSimpleMove::publish_status()
+    void RMSimpleMove::publish_status(float current_x, float current_y, float current_angle)
     {
         auto status_msg = rm_msgs::msg::NavStatus();
+        status_msg.current_x = current_x;
+        status_msg.current_y = current_y;
+        status_msg.current_angle = current_angle;
+
+        if (!has_goal_) {
+            status_msg.status = 0;  // 空闲
+            status_msg.distance = 0.0f;
+            nav_status_pub_->publish(status_msg);
+            return;
+        }
 
         try {
             auto goal_in_base_link = tf_buffer_.lookupTransform("base_link", "goal_pose", tf2::TimePointZero);

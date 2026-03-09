@@ -32,10 +32,6 @@ DecisionNode::DecisionNode(const rclcpp::NodeOptions &options)
     "/nav_status", 10,
     std::bind(&DecisionNode::nav_status_callback, this, std::placeholders::_1));
 
-  current_pose_sub_ = this->create_subscription<geometry_msgs::msg::PoseStamped>(
-    "/current_pose", 10,
-    std::bind(&DecisionNode::current_pose_callback, this, std::placeholders::_1));
-
   cmd_vel_move_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
     "/cmd_vel_move", 10,
     std::bind(&DecisionNode::cmd_vel_move_callback, this, std::placeholders::_1));
@@ -61,7 +57,6 @@ DecisionNode::DecisionNode(const rclcpp::NodeOptions &options)
   RCLCPP_INFO(this->get_logger(), "  订阅: /data_ref (裁判系统)");
   RCLCPP_INFO(this->get_logger(), "  订阅: /vision/aim (视觉自瞄)");
   RCLCPP_INFO(this->get_logger(), "  订阅: /nav_status (导航状态)");
-  RCLCPP_INFO(this->get_logger(), "  订阅: /current_pose (当前位置)");
   RCLCPP_INFO(this->get_logger(), "  订阅: /cmd_vel_move (底盘速度)");
   RCLCPP_INFO(this->get_logger(), "  发布: /data_ai (综合控制指令)");
   RCLCPP_INFO(this->get_logger(), "  发布: /nav_goal (导航目标)");
@@ -98,12 +93,6 @@ void DecisionNode::nav_status_callback(const rm_msgs::msg::NavStatus::SharedPtr 
   std::lock_guard<std::mutex> lock(mutex_);
   latest_nav_status_ = *msg;
   has_nav_data_ = true;
-}
-
-void DecisionNode::current_pose_callback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
-{
-  std::lock_guard<std::mutex> lock(mutex_);
-  current_pose_ = *msg;
 }
 
 void DecisionNode::cmd_vel_move_callback(const geometry_msgs::msg::Twist::SharedPtr msg)

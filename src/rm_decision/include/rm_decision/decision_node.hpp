@@ -7,7 +7,6 @@
 #include <rm_msgs/msg/data_aim.hpp>
 #include <rm_msgs/msg/nav_goal.hpp>
 #include <rm_msgs/msg/nav_status.hpp>
-#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <atomic>
 #include <mutex>
@@ -37,7 +36,6 @@ private:
   void data_ref_callback(const rm_msgs::msg::DataRef::SharedPtr msg);
   void data_aim_callback(const rm_msgs::msg::DataAim::SharedPtr msg);
   void nav_status_callback(const rm_msgs::msg::NavStatus::SharedPtr msg);
-  void current_pose_callback(const geometry_msgs::msg::PoseStamped::SharedPtr msg);
   void cmd_vel_move_callback(const geometry_msgs::msg::Twist::SharedPtr msg);
 
   // 定时器回调
@@ -52,7 +50,6 @@ private:
   rclcpp::Subscription<rm_msgs::msg::DataRef>::SharedPtr data_ref_sub_;
   rclcpp::Subscription<rm_msgs::msg::DataAim>::SharedPtr data_aim_sub_;
   rclcpp::Subscription<rm_msgs::msg::NavStatus>::SharedPtr nav_status_sub_;
-  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr current_pose_sub_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_move_sub_;
 
   // 发布者
@@ -68,7 +65,6 @@ private:
   rm_msgs::msg::DataRef latest_ref_data_;
   rm_msgs::msg::DataAim latest_aim_data_;
   rm_msgs::msg::NavStatus latest_nav_status_;
-  geometry_msgs::msg::PoseStamped current_pose_;
   geometry_msgs::msg::Twist latest_cmd_vel_;
 
   // 控制状态

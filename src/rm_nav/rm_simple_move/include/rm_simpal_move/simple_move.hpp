@@ -7,7 +7,6 @@
 #include <tf2_ros/transform_broadcaster.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
-#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <nav2_msgs/action/navigate_to_pose.hpp>
@@ -67,7 +66,7 @@ private:
 
     void publish_nav_goal();
     void publish_pid_control();
-    void publish_status();
+    void publish_status(float current_x, float current_y, float current_angle);
 
     // TF
     tf2_ros::Buffer tf_buffer_;
@@ -84,7 +83,6 @@ private:
     // Publishers
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_move_pub_;
     rclcpp::Publisher<rm_msgs::msg::NavStatus>::SharedPtr nav_status_pub_;
-    rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr current_pose_pub_;
 
     // Action Client
     rclcpp_action::Client<NavigateToPose>::SharedPtr nav_action_client_;
