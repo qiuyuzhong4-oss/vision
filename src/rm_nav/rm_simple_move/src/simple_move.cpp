@@ -68,7 +68,7 @@ namespace rm_simpal_move
           pid_angular_(1.5f, 0.0f, 0.2f, 2.0f)
     {
         // 声明参数
-        this->declare_parameter("pid_linear_kp", 0.8);
+        this->declare_parameter("pid_linear_kp", 0.3);
         this->declare_parameter("pid_linear_ki", 0.0);
         this->declare_parameter("pid_linear_kd", 0.1);
         this->declare_parameter("pid_angular_kp", 1.5);
@@ -242,7 +242,13 @@ namespace rm_simpal_move
                 vx *= scale;
                 vy *= scale;
             }
-
+            // if (wz >goal_pose_.max_speed/2.0f) {
+            //     wz = goal_pose_.max_speed;
+            // }
+            // if (wz < -goal_pose_.max_speed/2.0f) {
+            //     wz = -goal_pose_.max_speed;
+            // }
+            wz = 0.0f;
             // 发布标准 cmd_vel_move
             auto cmd_vel_msg = geometry_msgs::msg::Twist();
             cmd_vel_msg.linear.x = vx;

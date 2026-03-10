@@ -124,11 +124,11 @@ python3 move_test_new.py
 **PID 模式：**
 ```bash
 ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
-  mode: 0,
-  target_x: 1.0,
-  target_y: 2.0,
-  target_angle: 0.0,
-  max_speed: 2.0,
+  control_mode: 1,
+  x: -2.0,
+  y: -1.0,
+  angle: 180.0,
+  max_speed: 1.0,
   tolerance: 0.1
 }" --once
 ```
@@ -137,8 +137,8 @@ ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
 ```bash
 ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
   mode: 1,
-  target_x: 1.0,
-  target_y: 2.0,
+  target_x: -2.0,
+  target_y: -1.0,
   target_angle: 0.0,
   max_speed: 0.0,
   tolerance: 0.0
