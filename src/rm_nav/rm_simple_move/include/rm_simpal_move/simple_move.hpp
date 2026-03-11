@@ -102,6 +102,8 @@ private:
     PIDController pid_linear_y_;
     PIDController pid_angular_;
 
+    double max_angular_speed_;  // 角速度独立限幅 (rad/s)
+
     rclcpp::Time last_time_;
 };
 

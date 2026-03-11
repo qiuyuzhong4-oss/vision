@@ -64,63 +64,106 @@ namespace rm_simpal_move
         : Node("rm_simple_move", options),
           tf_buffer_(this->get_clock()),
           tf_listener_(tf_buffer_),
-          control_mode_(0),  // 默认 PID 模式
+          control_mode_(0),
           running_(true),
           goal_reached_(false),
           has_goal_(false),
-          nav_goal_sent_(false),
-          pid_linear_x_(0.8f, 0.0f, 0.1f, 3.0f),
-          pid_linear_y_(0.8f, 0.0f, 0.1f, 3.0f),
-          pid_angular_(0.8f, 0.0f, 0.1f, 2.0f)
+          nav_goal_sent_(false)
     {
-        // 声明参数
-        this->declare_parameter("pid_linear_kp", 0.3);
-        this->declare_parameter("pid_linear_ki", 0.0);
-        this->declare_parameter("pid_linear_kd", 0.1);
-        this->declare_parameter("pid_angular_kp", 1.5);
-        this->declare_parameter("pid_angular_ki", 0.0);
-        this->declare_parameter("pid_angular_kd", 0.2);
+        // ========== 声明所有参数（默认值与 yaml 一致） ==========
+        // 通用
+        this->declare_parameter("control_frequency", 10.0);
 
-        // 读取参数
-        pid_linear_x_.kp = pid_linear_y_.kp = this->get_parameter("pid_linear_kp").as_double();
-        pid_linear_x_.ki = pid_linear_y_.ki = this->get_parameter("pid_linear_ki").as_double();
-        pid_linear_x_.kd = pid_linear_y_.kd = this->get_parameter("pid_linear_kd").as_double();
-        pid_angular_.kp = this->get_parameter("pid_angular_kp").as_double();
-        pid_angular_.ki = this->get_parameter("pid_angular_ki").as_double();
-        pid_angular_.kd = this->get_parameter("pid_angular_kd").as_double();
+        // 话题
+        this->declare_parameter("nav_goal_topic", std::string("/nav_goal"));
+        this->declare_parameter("cmd_vel_input_topic", std::string("/cmd_vel"));
+        this->declare_parameter("cmd_vel_output_topic", std::string("/cmd_vel_move"));
+        this->declare_parameter("nav_status_topic", std::string("/nav_status"));
+
+        // PID 线速度 X
+        this->declare_parameter("pid_linear_x.kp", 0.8);
+        this->declare_parameter("pid_linear_x.ki", 0.0);
+        this->declare_parameter("pid_linear_x.kd", 0.1);
+        this->declare_parameter("pid_linear_x.max_output", 3.0);
+
+        // PID 线速度 Y
+        this->declare_parameter("pid_linear_y.kp", 0.8);
+        this->declare_parameter("pid_linear_y.ki", 0.0);
+        this->declare_parameter("pid_linear_y.kd", 0.1);
+        this->declare_parameter("pid_linear_y.max_output", 3.0);
+
+        // PID 角速度
+        this->declare_parameter("pid_angular.kp", 0.0005);
+        this->declare_parameter("pid_angular.ki", 0.0);
+        this->declare_parameter("pid_angular.kd", 0.0001);
+        this->declare_parameter("pid_angular.max_output", 0.05);
+
+        // 最大角速度
+        this->declare_parameter("max_angular_speed", 0.05);
+
+        // ========== 读取参数 ==========
+        double control_freq = this->get_parameter("control_frequency").as_double();
+
+        std::string nav_goal_topic = this->get_parameter("nav_goal_topic").as_string();
+        std::string cmd_vel_input_topic = this->get_parameter("cmd_vel_input_topic").as_string();
+        std::string cmd_vel_output_topic = this->get_parameter("cmd_vel_output_topic").as_string();
+        std::string nav_status_topic = this->get_parameter("nav_status_topic").as_string();
+
+        pid_linear_x_ = PIDController(
+            this->get_parameter("pid_linear_x.kp").as_double(),
+            this->get_parameter("pid_linear_x.ki").as_double(),
+            this->get_parameter("pid_linear_x.kd").as_double(),
+            this->get_parameter("pid_linear_x.max_output").as_double()
+        );
+        pid_linear_y_ = PIDController(
+            this->get_parameter("pid_linear_y.kp").as_double(),
+            this->get_parameter("pid_linear_y.ki").as_double(),
+            this->get_parameter("pid_linear_y.kd").as_double(),
+            this->get_parameter("pid_linear_y.max_output").as_double()
+        );
+        pid_angular_ = PIDController(
+            this->get_parameter("pid_angular.kp").as_double(),
+            this->get_parameter("pid_angular.ki").as_double(),
+            this->get_parameter("pid_angular.kd").as_double(),
+            this->get_parameter("pid_angular.max_output").as_double()
+        );
+        max_angular_speed_ = this->get_parameter("max_angular_speed").as_double();
 
         tf_broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(this);
 
-        // 定时器 10Hz
+        // 定时器
+        int period_ms = static_cast<int>(1000.0 / control_freq);
         timer_ = this->create_wall_timer(
-            std::chrono::milliseconds(100),
+            std::chrono::milliseconds(period_ms),
             std::bind(&RMSimpleMove::timer_callback, this)
         );
 
         // 订阅者
         nav_goal_sub_ = this->create_subscription<rm_msgs::msg::NavGoal>(
-            "/nav_goal", 10,
+            nav_goal_topic, 10,
             std::bind(&RMSimpleMove::nav_goal_callback, this, std::placeholders::_1)
         );
 
         cmd_vel_nav_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
-            "/cmd_vel", 10,
+            cmd_vel_input_topic, 10,
             std::bind(&RMSimpleMove::cmd_vel_nav_callback, this, std::placeholders::_1)
         );
 
         // 发布者
-        cmd_vel_move_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel_move", 10);
-        nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>("/nav_status", 10);
+        cmd_vel_move_pub_ = this->create_publisher<geometry_msgs::msg::Twist>(cmd_vel_output_topic, 10);
+        nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>(nav_status_topic, 10);
 
         // Action Client
         nav_action_client_ = rclcpp_action::create_client<NavigateToPose>(this, "/navigate_to_pose");
 
         RCLCPP_INFO(this->get_logger(), "话题配置:");
-        RCLCPP_INFO(this->get_logger(), "  输入: /nav_goal");
-        RCLCPP_INFO(this->get_logger(), "  输出: /cmd_vel_move (统一输出)");
-        RCLCPP_INFO(this->get_logger(), "  PID模式: 直接计算发布到 /cmd_vel_move");
-        RCLCPP_INFO(this->get_logger(), "  NAV模式: Action /navigate_to_pose → 导航 → /cmd_vel → 转发到 /cmd_vel_move");
-        RCLCPP_INFO(this->get_logger(), "  状态: /nav_status");
+        RCLCPP_INFO(this->get_logger(), "  输入: %s", nav_goal_topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "  输出: %s (统一输出)", cmd_vel_output_topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "  PID模式: 直接计算发布到 %s", cmd_vel_output_topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "  NAV模式: Action /navigate_to_pose → 导航 → %s → 转发到 %s",
+                    cmd_vel_input_topic.c_str(), cmd_vel_output_topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "  状态: %s", nav_status_topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "  控制频率: %.1f Hz", control_freq);
 
         last_time_ = this->get_clock()->now();
 
@@ -252,9 +295,8 @@ namespace rm_simpal_move
             }
 
             // 角速度限幅（独立于线速度限幅）
-            float max_angular_speed = goal_pose_.max_speed;
-            if (wz > max_angular_speed) wz = max_angular_speed;
-            if (wz < -max_angular_speed) wz = -max_angular_speed;
+            if (wz > max_angular_speed_) wz = max_angular_speed_;
+            if (wz < -max_angular_speed_) wz = -max_angular_speed_;
 
             // 发布标准 cmd_vel_move
             auto cmd_vel_msg = geometry_msgs::msg::Twist();

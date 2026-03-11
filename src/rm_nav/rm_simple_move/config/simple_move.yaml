@@ -1,0 +1,35 @@
+rm_simple_move:
+  ros__parameters:
+    # 通用参数
+    use_sim_time: false
+    control_frequency: 10.0        # 控制循环频率 (Hz)
+
+    # 话题配置
+    nav_goal_topic: "/nav_goal"
+    cmd_vel_input_topic: "/cmd_vel"
+    cmd_vel_output_topic: "/cmd_vel_move"
+    nav_status_topic: "/nav_status"
+
+    # PID 线速度 X
+    pid_linear_x:
+      kp: 0.8
+      ki: 0.0
+      kd: 0.1
+      max_output: 3.0
+
+    # PID 线速度 Y
+    pid_linear_y:
+      kp: 0.8
+      ki: 0.0
+      kd: 0.1
+      max_output: 3.0
+
+    # PID 角速度
+    pid_angular:
+      kp: 0.0005
+      ki: 0.0
+      kd: 0.0001
+      max_output: 0.05
+
+    # 最大角速度限幅 (rad/s)
+    max_angular_speed: 0.05

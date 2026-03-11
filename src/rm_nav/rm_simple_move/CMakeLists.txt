@@ -36,8 +36,8 @@ install(TARGETS rm_simpal_move
   RUNTIME DESTINATION bin
 )
 
-# install launch files
-install(DIRECTORY launch
+# install launch and config files
+install(DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}/
 )
 
