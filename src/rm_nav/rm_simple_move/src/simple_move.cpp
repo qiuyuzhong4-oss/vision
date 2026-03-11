@@ -11,6 +11,12 @@ namespace rm_simpal_move
         if (dt <= 0.0f) return 0.0f;
 
         integral += error * dt;
+
+        // 抗积分饱和：限制积分项幅值
+        float integral_limit = max_output / (ki > 1e-6f ? ki : 1.0f);
+        if (integral > integral_limit) integral = integral_limit;
+        if (integral < -integral_limit) integral = -integral_limit;
+
         float derivative = (error - prev_error) / dt;
         prev_error = error;
 
@@ -65,7 +71,7 @@ namespace rm_simpal_move
           nav_goal_sent_(false),
           pid_linear_x_(0.8f, 0.0f, 0.1f, 3.0f),
           pid_linear_y_(0.8f, 0.0f, 0.1f, 3.0f),
-          pid_angular_(1.5f, 0.0f, 0.2f, 2.0f)
+          pid_angular_(0.8f, 0.0f, 0.1f, 2.0f)
     {
         // 声明参数
         this->declare_parameter("pid_linear_kp", 0.3);
@@ -225,10 +231,12 @@ namespace rm_simpal_move
                 dt = 0.1f;  // 防止异常值
             }
 
-            // 计算角度误差
-            float angle_error = goal_pose_.angle - current_eulr_.yaw;
-            if (angle_error > M_PI) angle_error -= 2 * M_PI;
-            if (angle_error < -M_PI) angle_error += 2 * M_PI;
+            // 从 base_link→goal_pose 的 TF 变换中直接提取角度误差
+            // 这比分别用 map 坐标系下的绝对角度相减更准确
+            AHRS_Eulr_t goal_eulr;
+            AHRS_GetEulr(&goal_eulr, goal_in_base_link.transform.rotation);
+            float angle_error = goal_eulr.yaw;
+            // angle_error 已经是 base_link 到 goal_pose 的相对角度，天然在 [-π, π] 范围内
 
             // PID 控制
             float vx = pid_linear_x_.compute(goal_x, dt);
@@ -242,13 +250,12 @@ namespace rm_simpal_move
                 vx *= scale;
                 vy *= scale;
             }
-            // if (wz >goal_pose_.max_speed/2.0f) {
-            //     wz = goal_pose_.max_speed;
-            // }
-            // if (wz < -goal_pose_.max_speed/2.0f) {
-            //     wz = -goal_pose_.max_speed;
-            // }
-            wz = 0.0f;
+
+            // 角速度限幅（独立于线速度限幅）
+            float max_angular_speed = goal_pose_.max_speed;
+            if (wz > max_angular_speed) wz = max_angular_speed;
+            if (wz < -max_angular_speed) wz = -max_angular_speed;
+
             // 发布标准 cmd_vel_move
             auto cmd_vel_msg = geometry_msgs::msg::Twist();
             cmd_vel_msg.linear.x = vx;
