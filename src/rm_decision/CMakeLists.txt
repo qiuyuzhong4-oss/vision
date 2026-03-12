@@ -44,8 +44,14 @@ install(DIRECTORY include/
   DESTINATION include
 )
 
-install(DIRECTORY launch
+install(DIRECTORY launch test
   DESTINATION share/${PROJECT_NAME}
+)
+
+# 安装 Python 测试脚本
+install(PROGRAMS
+  test/simple_nav_test.py
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 if(BUILD_TESTING)
