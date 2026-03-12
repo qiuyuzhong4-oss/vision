@@ -135,13 +135,21 @@ public:
    
 
     _error[0] = penaltyBoundToInterval(acc_lin,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     const double omega1 = angle_diff1 / dt1->dt();
     const double omega2 = angle_diff2 / dt2->dt();
     const double acc_rot  = (omega2 - omega1)*2 / ( dt1->dt() + dt2->dt() );
-      
-    _error[1] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[1] = 0.0;  // 完全忽略
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[1] *= 0.1;  // 大幅降低影响
+    } else {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAcceleration::computeError() translational: _error[0]=%f\n",_error[0]);
     TEB_ASSERT_MSG(std::isfinite(_error[1]), "EdgeAcceleration::computeError() rotational: _error[1]=%f\n",_error[1]);
@@ -330,13 +338,21 @@ public:
     const double acc_lin  = (vel2 - vel1) / dt->dt();
     
     _error[0] = penaltyBoundToInterval(acc_lin,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     const double omega1 = _measurement->angular.z;
     const double omega2 = angle_diff / dt->dt();
     const double acc_rot  = (omega2 - omega1) / dt->dt();
-      
-    _error[1] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[1] = 0.0;
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[1] *= 0.1;
+    } else {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAccelerationStart::computeError() translational: _error[0]=%f\n",_error[0]);
     TEB_ASSERT_MSG(std::isfinite(_error[1]), "EdgeAccelerationStart::computeError() rotational: _error[1]=%f\n",_error[1]);
@@ -422,13 +438,21 @@ public:
     const double acc_lin  = (vel2 - vel1) / dt->dt();
 
     _error[0] = penaltyBoundToInterval(acc_lin,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     const double omega1 = angle_diff / dt->dt();
     const double omega2 = _measurement->angular.z;
     const double acc_rot  = (omega2 - omega1) / dt->dt();
-      
-    _error[1] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[1] = 0.0;
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[1] *= 0.1;
+    } else {
+      _error[1] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAccelerationGoal::computeError() translational: _error[0]=%f\n",_error[0]);
     TEB_ASSERT_MSG(std::isfinite(_error[1]), "EdgeAccelerationGoal::computeError() rotational: _error[1]=%f\n",_error[1]);
@@ -521,13 +545,21 @@ public:
    
     _error[0] = penaltyBoundToInterval(acc_x,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
     _error[1] = penaltyBoundToInterval(acc_y,cfg_->robot.acc_lim_y,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     double omega1 = g2o::normalize_theta(pose2->theta() - pose1->theta()) / dt1->dt();
     double omega2 = g2o::normalize_theta(pose3->theta() - pose2->theta()) / dt2->dt();
     double acc_rot  = (omega2 - omega1)*2 / dt12;
-      
-    _error[2] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[2] = 0.0;
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[2] *= 0.1;
+    } else {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAcceleration::computeError() translational: _error[0]=%f\n",_error[0]);
@@ -604,13 +636,21 @@ public:
     
     _error[0] = penaltyBoundToInterval(acc_lin_x,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
     _error[1] = penaltyBoundToInterval(acc_lin_y,cfg_->robot.acc_lim_y,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     double omega1 = _measurement->angular.z;
     double omega2 = g2o::normalize_theta(pose2->theta() - pose1->theta()) / dt->dt();
     double acc_rot  = (omega2 - omega1) / dt->dt();
-      
-    _error[2] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[2] = 0.0;
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[2] *= 0.1;
+    } else {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAccelerationStart::computeError() translational: _error[0]=%f\n",_error[0]);
     TEB_ASSERT_MSG(std::isfinite(_error[1]), "EdgeAccelerationStart::computeError() strafing: _error[1]=%f\n",_error[1]);
@@ -696,13 +736,21 @@ public:
 
     _error[0] = penaltyBoundToInterval(acc_lin_x,cfg_->robot.acc_lim_x,cfg_->optim.penalty_epsilon);
     _error[1] = penaltyBoundToInterval(acc_lin_y,cfg_->robot.acc_lim_y,cfg_->optim.penalty_epsilon);
-    
+
     // ANGULAR ACCELERATION
     double omega1 = g2o::normalize_theta(pose_goal->theta() - pose_pre_goal->theta()) / dt->dt();
     double omega2 = _measurement->angular.z;
     double acc_rot  = (omega2 - omega1) / dt->dt();
-      
-    _error[2] = penaltyBoundToInterval(acc_rot,cfg_->robot.acc_lim_theta,cfg_->optim.penalty_epsilon);
+
+    // 当角加速度限制为0或很小时，几乎完全忽略这个约束
+    if (cfg_->robot.acc_lim_theta < 0.01) {
+      _error[2] = 0.0;
+    } else if (cfg_->robot.acc_lim_theta < 1.0) {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon * 5.0);
+      _error[2] *= 0.1;
+    } else {
+      _error[2] = penaltyBoundToInterval(acc_rot, cfg_->robot.acc_lim_theta, cfg_->optim.penalty_epsilon);
+    }
 
     TEB_ASSERT_MSG(std::isfinite(_error[0]), "EdgeAccelerationGoal::computeError() translational: _error[0]=%f\n",_error[0]);
     TEB_ASSERT_MSG(std::isfinite(_error[1]), "EdgeAccelerationGoal::computeError() strafing: _error[1]=%f\n",_error[1]);

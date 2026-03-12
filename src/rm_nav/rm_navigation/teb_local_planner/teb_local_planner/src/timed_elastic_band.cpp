@@ -55,10 +55,15 @@ namespace
       double trans_dist = (end.position() - start.position()).norm();
       dt_constant_motion = trans_dist / max_vel_x;
     }
-    if (max_vel_theta > 0) {
+
+    // 如果旋转速度限制很小（< 0.1 rad/s），不让旋转时间主导整体时间
+    // 这样可以避免在旋转速度受限时导致平移速度也变得很慢
+    if (max_vel_theta > 0.1) {
       double rot_dist = std::abs(g2o::normalize_theta(end.theta() - start.theta()));
       dt_constant_motion = std::max(dt_constant_motion, rot_dist / max_vel_theta);
     }
+    // 如果旋转速度很小或为0，只考虑平移时间，让优化器自己处理旋转约束
+
     return dt_constant_motion;
   }
 } // namespace
