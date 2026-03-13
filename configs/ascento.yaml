@@ -52,6 +52,7 @@ second_tolerance: 100 # 远距离射击容差，degree
 judge_distance: 2 #距离判断阈值
 auto_fire: true # 是否由自瞄控制射击
 
+rotate_180: false
 camera_name: "hikrobot"
 exposure_ms: 2
 gain: 16

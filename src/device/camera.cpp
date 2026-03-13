@@ -29,11 +29,16 @@ Camera::Camera(const std::string & config_path)
   else {
     throw std::runtime_error("Unknow camera_name: " + camera_name + "!");
   }
+
+  rotate_180_ = yaml["rotate_180"] ? yaml["rotate_180"].as<bool>() : false;
 }
 
 void Camera::read(cv::Mat & img, std::chrono::steady_clock::time_point & timestamp)
 {
   camera_->read(img, timestamp);
+  if (rotate_180_) {
+    cv::rotate(img, img, cv::ROTATE_180);
+  }
 }
 
 }  // namespace device

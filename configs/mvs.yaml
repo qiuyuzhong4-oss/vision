@@ -37,6 +37,7 @@ usb_gamma: 160
 usb_gain: 10 #0-96
 
 #####-----工业相机参数-----#####
+rotate_180: false
 camera_name: "hikrobot"
 exposure_ms: 2
 gain: 16

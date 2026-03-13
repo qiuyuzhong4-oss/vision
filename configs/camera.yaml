@@ -3,6 +3,7 @@
 # gamma: 0.5
 # vid_pid: "f622:d13a"
 
+rotate_180: false
 camera_name: "hikrobot"
 exposure_ms: 3
 gain: 10.0

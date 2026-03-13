@@ -22,6 +22,7 @@ roi:
 use_roi: false
 
 #####-----工业相机参数-----#####
+rotate_180: false
 camera_name: "mindvision"
 exposure_ms: 8
 gamma: 0.6

@@ -5,6 +5,7 @@ pattern_type: chessboard   # circles_grid | chessboard
 
 R_gimbal2imubody: [1, 0, 0, 0, 1, 0,  0, 0, 1]
 
+rotate_180: false
 camera_name: "hikrobot"
 exposure_ms: 3
 gain: 10.0
