@@ -1,7 +1,7 @@
 source install/setup.bash
 
 commands=(
-    "ros2 launch rm_serial_driver rm_serial_driver.launch.py"
+    # "ros2 launch rm_serial_driver rm_serial_driver.launch.py"
     "ros2 launch rm_decision decision.launch.py"
     "ros2 launch rm_simpal_move simple_move.launch.py"
     "ros2 launch rm_nav_bringup bringup_real.launch.py \
