@@ -5,7 +5,7 @@ commands=(
     # "ros2 launch rm_decision decision.launch.py"
     "ros2 launch rm_simpal_move simple_move.launch.py"
     "ros2 launch rm_nav_bringup bringup_sim.launch.py \
-    world:=RMUC \
+    world:=2026RMUL \
     mode:=nav \
     lio:=fastlio \
     localization:=gicp \

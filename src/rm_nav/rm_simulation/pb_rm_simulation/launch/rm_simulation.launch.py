@@ -18,6 +18,7 @@ class WorldType:
     RMUC = 'RMUC'
     RMUL = 'RMUL'
     RMUL2026 = 'RMUL2026'
+    _2026RMUL = '2026RMUL'
 
 def get_world_config(world_type):
     world_configs = {
@@ -42,6 +43,13 @@ def get_world_config(world_type):
             'z': '0.063720',
             'yaw': '0.0',
             'world_path': 'RMUL2026_world/RMUL2026_world.world'
+        },
+        WorldType._2026RMUL: {
+            'x': '-5.3',
+            'y': '2.3',
+            'z': '0.063720',
+            'yaw': '0.0',
+            'world_path': '2026RMUL_world/2026RMUL_world.world'
         }
     }
     return world_configs.get(world_type, None)
@@ -155,6 +163,7 @@ def generate_launch_description():
     bringup_RMUC_cmd_group = create_gazebo_launch_group(WorldType.RMUC)
     bringup_RMUL_cmd_group = create_gazebo_launch_group(WorldType.RMUL)
     bringup_RMUL2026_cmd_group = create_gazebo_launch_group(WorldType.RMUL2026)
+    bringup_2026RMUL_cmd_group = create_gazebo_launch_group(WorldType._2026RMUL)
 
     # Create the launch description and populate
     ld = LaunchDescription()
@@ -172,6 +181,7 @@ def generate_launch_description():
     ld.add_action(bringup_RMUL_cmd_group) # type: ignore
     ld.add_action(bringup_RMUC_cmd_group) # type: ignore
     ld.add_action(bringup_RMUL2026_cmd_group) # type: ignore
+    ld.add_action(bringup_2026RMUL_cmd_group) # type: ignore
 
     # Uncomment this line if you want to start RViz
     ld.add_action(start_rviz_cmd)
