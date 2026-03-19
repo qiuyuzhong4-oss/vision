@@ -43,6 +43,15 @@ typedef struct __attribute__((packed))
 } PackageReferee_t;
 
 // AI 控制数据结构（上位机 -> MCU）
+
+#define AI_CHASSIS_ROTOR (1u << 0)  // bit0: 底盘小陀螺
+#define AI_GIMBAL_SEARCH (1u << 1)  // bit1: 云台搜索模式
+#define AI_RESERVED_BIT2 (1u << 2)  // bit2: 预留
+#define AI_RESERVED_BIT3 (1u << 3)  // bit3: 预留
+#define AI_RESERVED_BIT4 (1u << 4)  // bit4: 预留
+#define AI_RESERVED_BIT5 (1u << 5)  // bit5: 预留
+#define AI_RESERVED_BIT6 (1u << 6)  // bit6: 预留
+#define AI_RESERVED_BIT7 (1u << 7)  // bit7: 预留
 typedef struct __attribute__((packed))
 {
     uint8_t mode;        // 0: 不控制, 1: 控制云台但不开火, 2: 控制云台且开火
@@ -55,7 +64,7 @@ typedef struct __attribute__((packed))
     float vx;            // X 方向速度
     float vy;            // Y 方向速度
     float wz;            // Z 方向角速度
-    uint8_t reserved;    // 预留字段
+    uint8_t reserved;    // 标志位: bit0-底盘小陀螺 | bit1-云台搜索 | bit2~7-预留
 } DataAI_t;
 
 typedef struct __attribute__((packed))
