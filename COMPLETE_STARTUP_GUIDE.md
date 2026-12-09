@@ -11,7 +11,7 @@
          │ 云台控制指令
          ↓
 ┌─────────────────┐
-│ rm_serial_driver│ 串口驱动
+│ io/rm_serial_driver│ 串口驱动（ROS 包）
 └────────┬────────┘
          │ 串口
          ↓
@@ -29,7 +29,7 @@
          │ 底盘控制指令
          ↓
 ┌─────────────────┐
-│ rm_serial_driver│
+│ io/rm_serial_driver│
 └─────────────────┘
 ```
 
@@ -53,16 +53,16 @@
 cd ~/MOVE_AI
 
 # 编译消息包
-colcon build --packages-select rm_msgs
+colcon build --base-paths src io --packages-select rm_msgs
 
 # 编译串口驱动
-colcon build --packages-select rm_serial_driver
+colcon build --base-paths src io --packages-select rm_serial_driver
 
 # 编译导航节点
-colcon build --packages-select rm_simpal_move
+colcon build --base-paths src io --packages-select rm_simpal_move
 
 # 编译视觉（如果需要）
-colcon build --packages-select mr_vision
+colcon build --base-paths src io --packages-select mr_vision
 
 # 加载环境
 source install/setup.bash

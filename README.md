@@ -114,7 +114,7 @@
 ### 编译
 ```bash
 cd /home/robofish/MOVE_AI
-colcon build --symlink-install
+colcon build --base-paths src io --symlink-install
 source install/setup.bash
 ```
 
@@ -352,13 +352,20 @@ ros2 run rm_decision decision_node --ros-args --log-level debug
 
 ```
 MOVE_AI/
+├── io/
+│   ├── rm_serial_driver/   # 串口驱动（独立 ROS 包）
+│   ├── livox_ros_driver2/   # Livox 雷达 ROS 驱动
+│   ├── ros2/                # 视觉侧 ROS 通信适配
+│   ├── gimbal/              # 云台串口接口
+│   ├── cboard.cpp/.hpp      # CAN 控制板接口
+│   └── ...                  # 相机、IMU 和 serial 库
+├── tools/                  # 通用工具代码
 ├── src/
-│   ├── rm_serial_driver/    # 串口驱动
+│   ├── rm_msgs/             # ROS 消息定义（保留为独立包）
 │   ├── rm_vision/           # 视觉系统
 │   ├── rm_nav/              # 导航相关
 │   │   └── rm_simple_move/  # 运动控制
 │   ├── rm_decision/         # 决策节点
-│   ├── rm_msgs/             # 消息定义
 │   └── rm_bringup/          # 启动文件
 └── README.md
 ```
