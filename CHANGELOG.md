@@ -4,7 +4,7 @@
 
 ### 🎯 核心架构重构
 
-#### 1. 决策节点 (rm_decision)
+#### 1. 决策节点 (decision)
 - ✅ 新增决策节点作为系统核心控制器
 - ✅ 整合视觉自瞄控制（云台）和运动控制（底盘）
 - ✅ 订阅话题：`/data_mcu`, `/data_ref`, `/vision/aim`, `/nav_status`, `/cmd_vel_move`
@@ -88,7 +88,7 @@ ros2 launch rm_vision_bringup sentry_vision.launch.py
 
 ### 📦 新增包
 
-- `rm_decision` - 决策节点
+- `decision` - 决策节点
 - `rm_vision_bringup` - 视觉系统启动包
 
 ### 🐛 修复问题
@@ -115,13 +115,13 @@ ros2 launch rm_vision_bringup sentry_vision.launch.py
 ros2 launch rm_serial_driver serial_driver.launch.py
 
 # 2. 导航系统
-ros2 launch rm_nav_bringup nav.launch.py
+ros2 launch nav_bringup nav.launch.py
 
 # 3. Sentry 视觉系统
 ros2 launch rm_vision_bringup sentry_vision.launch.py
 
 # 4. 决策节点
-ros2 launch rm_decision decision.launch.py
+ros2 launch decision decision.launch.py
 ```
 
 ### 标定工具

@@ -59,7 +59,7 @@ colcon build --base-paths src io --packages-select rm_msgs
 colcon build --base-paths src io --packages-select rm_serial_driver
 
 # 编译导航节点
-colcon build --base-paths src io --packages-select rm_simpal_move
+colcon build --base-paths src io --packages-select simpal_move
 
 # 编译视觉（如果需要）
 colcon build --base-paths src io --packages-select mr_vision
@@ -142,7 +142,7 @@ bullet_count: 0
 
 ```bash
 source install/setup.bash
-ros2 launch rm_simpal_move simple_move.launch.py
+ros2 launch simpal_move simple_move.launch.py
 ```
 
 **预期输出：**
@@ -243,7 +243,7 @@ ros2 topic echo /gimbal/vision
 ros2 run rm_serial_driver rm_serial_driver
 
 # 终端 2: 导航节点
-ros2 launch rm_simpal_move simple_move.launch.py
+ros2 launch simpal_move simple_move.launch.py
 
 # 终端 3: 发送导航目标
 ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{mode: 0, target_x: 1.0, target_y: 1.0, target_angle: 0.0, max_speed: 1.0, tolerance: 0.2}" --once
@@ -256,7 +256,7 @@ ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{mode: 0, target_x: 1.0, target_y:
 ros2 run rm_serial_driver rm_serial_driver
 
 # 终端 2: 导航节点
-ros2 launch rm_simpal_move simple_move.launch.py
+ros2 launch simpal_move simple_move.launch.py
 
 # 终端 3: 视觉节点
 ./build/mr_vision/standard_mpc configs/standard.yaml
@@ -283,7 +283,7 @@ gnome-terminal -- bash -c "source install/setup.bash && ros2 run rm_serial_drive
 sleep 2
 
 # 启动导航节点（后台）
-gnome-terminal -- bash -c "source install/setup.bash && ros2 launch rm_simpal_move simple_move.launch.py; exec bash"
+gnome-terminal -- bash -c "source install/setup.bash && ros2 launch simpal_move simple_move.launch.py; exec bash"
 
 # 等待导航节点启动
 sleep 2

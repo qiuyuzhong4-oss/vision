@@ -38,7 +38,7 @@
         │                                             │
         ↓                                             ↓
 ┌──────────────────┐                         ┌──────────────────┐
-│   rm_vision      │                         │  rm_decision     │
+│   rm_vision      │                         │  decision     │
 │   (视觉系统)      │                         │  (决策节点)       │
 ├──────────────────┤                         ├──────────────────┤
 │ 订阅:             │                         │ 订阅:             │
@@ -91,7 +91,7 @@
 - **NAV 模式**：调用 Nav2 进行路径规划和导航
 - 输出底盘速度指令
 
-### 4. **rm_decision** - 决策节点（核心控制器）
+### 4. **decision** - 决策节点（核心控制器）
 - 整合视觉自瞄控制（云台）
 - 整合运动控制指令（底盘）
 - 根据裁判系统、导航状态做决策
@@ -131,7 +131,7 @@ ros2 launch rm_serial_driver serial_driver.launch.py
 
 #### 2️⃣ 启动导航系统
 ```bash
-ros2 launch rm_nav_bringup nav.launch.py
+ros2 launch nav_bringup nav.launch.py
 ```
 
 #### 3️⃣ 启动视觉系统
@@ -161,7 +161,7 @@ ros2 launch rm_vision_bringup vision.launch.py config:=sentry.yaml
 
 #### 4️⃣ 启动决策节点
 ```bash
-ros2 launch rm_decision decision.launch.py
+ros2 launch decision decision.launch.py
 ```
 
 ### 方式二：一键启动（待实现）
@@ -327,7 +327,7 @@ uint8 MODE_NAV = 3      # 导航模式
 ### 检查节点状态
 ```bash
 ros2 node list
-ros2 node info /rm_decision
+ros2 node info /decision
 ```
 
 ### 检查话题连接
@@ -337,13 +337,13 @@ ros2 topic info /data_ai
 
 ### 查看参数
 ```bash
-ros2 param list /rm_decision
-ros2 param get /rm_decision enable_aim
+ros2 param list /decision
+ros2 param get /decision enable_aim
 ```
 
 ### 日志级别
 ```bash
-ros2 run rm_decision decision_node --ros-args --log-level debug
+ros2 run decision decision_node --ros-args --log-level debug
 ```
 
 ---
@@ -363,9 +363,9 @@ MOVE_AI/
 ├── src/
 │   ├── rm_msgs/             # ROS 消息定义（保留为独立包）
 │   ├── rm_vision/           # 视觉系统
-│   ├── rm_nav/              # 导航相关
+│   ├── nav/              # 导航相关
 │   │   └── rm_simple_move/  # 运动控制
-│   ├── rm_decision/         # 决策节点
+│   ├── decision/         # 决策节点
 │   └── rm_bringup/          # 启动文件
 └── README.md
 ```
