@@ -11,7 +11,7 @@
          │ 云台控制指令
          ↓
 ┌─────────────────┐
-│ io/rm_serial_driver│ 串口驱动（ROS 包）
+│ io/serial_driver│ 串口驱动（ROS 包）
 └────────┬────────┘
          │ 串口
          ↓
@@ -29,7 +29,7 @@
          │ 底盘控制指令
          ↓
 ┌─────────────────┐
-│ io/rm_serial_driver│
+│ io/serial_driver│
 └─────────────────┘
 ```
 
@@ -37,12 +37,12 @@
 
 | 话题 | 类型 | 方向 | 说明 |
 |------|------|------|------|
-| `/data_mcu` | `rm_msgs/DataMCU` | MCU → 上位机 | 云台状态（姿态、弹速等） |
-| `/data_ref` | `rm_msgs/DataRef` | MCU → 上位机 | 裁判系统数据 |
-| `/gimbal/vision` | `rm_msgs/DataAI` | 视觉 → MCU | 视觉云台控制指令 |
+| `/data_mcu` | `move_msg/DataMCU` | MCU → 上位机 | 云台状态（姿态、弹速等） |
+| `/data_ref` | `move_msg/DataRef` | MCU → 上位机 | 裁判系统数据 |
+| `/gimbal/vision` | `move_msg/DataAI` | 视觉 → MCU | 视觉云台控制指令 |
 | `/cmd_vel_move` | `geometry_msgs/Twist` | 导航 → MCU | 底盘运动控制指令 |
-| `/nav_goal` | `rm_msgs/NavGoal` | 决策 → 导航 | 导航目标点 |
-| `/nav_status` | `rm_msgs/NavStatus` | 导航 → 决策 | 导航状态反馈 |
+| `/nav_goal` | `move_msg/NavGoal` | 决策 → 导航 | 导航目标点 |
+| `/nav_status` | `move_msg/NavStatus` | 导航 → 决策 | 导航状态反馈 |
 | `/current_pose` | `geometry_msgs/PoseStamped` | 导航 → 决策 | 当前位置 |
 
 ## 完整启动流程
@@ -53,10 +53,10 @@
 cd ~/MOVE_AI
 
 # 编译消息包
-colcon build --base-paths src io --packages-select rm_msgs
+colcon build --base-paths src io --packages-select msg
 
 # 编译串口驱动
-colcon build --base-paths src io --packages-select rm_serial_driver
+colcon build --base-paths src io --packages-select serial_driver
 
 # 编译导航节点
 colcon build --base-paths src io --packages-select simpal_move
@@ -70,11 +70,11 @@ source install/setup.bash
 
 ### 步骤 2: 启动串口驱动（核心节点）
 
-**终端 1：启动 rm_serial_driver**
+**终端 1：启动 serial_driver**
 
 ```bash
 source install/setup.bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args \
+ros2 run serial_driver serial_driver --ros-args \
   -p device_name:=/dev/ttyACM0 \
   -p baud_rate:=115200
 ```
@@ -205,11 +205,11 @@ ros2 topic info /data_mcu
 
 ```bash
 # PID 模式导航到 (2, 2)
-ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
-  mode: 0,
-  target_x: 2.0,
-  target_y: 2.0,
-  target_angle: 0.0,
+ros2 topic pub /nav_goal move_msg/msg/NavGoal "{
+  control_mode: 0,
+  x: 2.0,
+  y: 2.0,
+  angle: 0.0,
   max_speed: 1.0,
   tolerance: 0.2
 }" --once
@@ -240,20 +240,20 @@ ros2 topic echo /gimbal/vision
 
 ```bash
 # 终端 1: 串口驱动
-ros2 run rm_serial_driver rm_serial_driver
+ros2 run serial_driver serial_driver
 
 # 终端 2: 导航节点
 ros2 launch simpal_move simple_move.launch.py
 
 # 终端 3: 发送导航目标
-ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{mode: 0, target_x: 1.0, target_y: 1.0, target_angle: 0.0, max_speed: 1.0, tolerance: 0.2}" --once
+ros2 topic pub /nav_goal move_msg/msg/NavGoal "{control_mode: 0, x: 1.0, y: 1.0, angle: 0.0, max_speed: 1.0, tolerance: 0.2}" --once
 ```
 
 ## 完整启动配置（包含视觉）
 
 ```bash
 # 终端 1: 串口驱动
-ros2 run rm_serial_driver rm_serial_driver
+ros2 run serial_driver serial_driver
 
 # 终端 2: 导航节点
 ros2 launch simpal_move simple_move.launch.py
@@ -277,7 +277,7 @@ cd ~/MOVE_AI
 source install/setup.bash
 
 # 启动串口驱动（后台）
-gnome-terminal -- bash -c "source install/setup.bash && ros2 run rm_serial_driver rm_serial_driver; exec bash"
+gnome-terminal -- bash -c "source install/setup.bash && ros2 run serial_driver serial_driver; exec bash"
 
 # 等待串口驱动启动
 sleep 2
@@ -308,7 +308,7 @@ chmod +x start_all.sh
 # 方式 1: 在每个终端按 Ctrl+C
 
 # 方式 2: 使用脚本关闭所有节点
-pkill -f rm_serial_driver
+pkill -f serial_driver
 pkill -f rm_simple_move
 pkill -f standard_mpc
 ```
@@ -334,13 +334,13 @@ sudo chmod 666 /dev/ttyACM0
 - 检查波特率是否匹配（默认 115200）
 
 ### Q3: 视觉节点等待四元数超时
-- 确保 `rm_serial_driver` 已启动
+- 确保 `serial_driver` 已启动
 - 确保 MCU 正在发送数据
 - 检查 `/data_mcu` 话题是否有数据
 
 ### Q4: 导航不动
 - 检查 `/cmd_vel_move` 是否有数据
-- 检查 `rm_serial_driver` 是否订阅了 `/cmd_vel_move`
+- 检查 `serial_driver` 是否订阅了 `/cmd_vel_move`
 - 检查 TF 变换是否正常
 
 ## 调试工具
@@ -369,7 +369,7 @@ ros2 run tf2_tools view_frames
 
 ```bash
 # 查看节点资源占用
-top -p $(pgrep -f rm_serial_driver)
+top -p $(pgrep -f serial_driver)
 
 # 查看话题带宽
 ros2 topic bw /data_mcu

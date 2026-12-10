@@ -10,12 +10,14 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <nav2_msgs/action/navigate_to_pose.hpp>
-#include <rm_msgs/msg/nav_goal.hpp>
-#include <rm_msgs/msg/nav_status.hpp>
+#include <move_msg/msg/nav_goal.hpp>
+#include <move_msg/msg/nav_status.hpp>
 #include <atomic>
 #include <thread>
 #include <cmath>
 #include <rclcpp_components/register_node_macro.hpp>
+
+namespace msg_types = ::move_msg::msg;
 
 namespace simpal_move {
 
@@ -58,7 +60,7 @@ public:
 
 private:
     void timer_callback();
-    void nav_goal_callback(const rm_msgs::msg::NavGoal::SharedPtr msg);
+    void nav_goal_callback(const msg_types::NavGoal::SharedPtr msg);
     void cmd_vel_nav_callback(const geometry_msgs::msg::Twist::SharedPtr msg);
 
     int8_t AHRS_GetEulr(AHRS_Eulr_t *eulr, const geometry_msgs::msg::Quaternion &quat);
@@ -77,12 +79,12 @@ private:
     rclcpp::TimerBase::SharedPtr timer_;
 
     // Subscribers
-    rclcpp::Subscription<rm_msgs::msg::NavGoal>::SharedPtr nav_goal_sub_;
+    rclcpp::Subscription<msg_types::NavGoal>::SharedPtr nav_goal_sub_;
     rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_nav_sub_;
 
     // Publishers
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_move_pub_;
-    rclcpp::Publisher<rm_msgs::msg::NavStatus>::SharedPtr nav_status_pub_;
+    rclcpp::Publisher<msg_types::NavStatus>::SharedPtr nav_status_pub_;
 
     // Action Client
     rclcpp_action::Client<NavigateToPose>::SharedPtr nav_action_client_;

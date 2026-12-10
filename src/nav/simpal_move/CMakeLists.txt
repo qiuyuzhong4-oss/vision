@@ -15,7 +15,7 @@ find_package(tf2_geometry_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
-find_package(rm_msgs REQUIRED)
+find_package(move_msg REQUIRED)
 
 # include directories
 include_directories(include)
@@ -24,7 +24,7 @@ include_directories(include)
 add_library(simpal_move SHARED src/simple_move.cpp)
 
 # link libraries
-ament_target_dependencies(simpal_move rclcpp rclcpp_components rclcpp_action tf2_ros geometry_msgs tf2_geometry_msgs nav_msgs nav2_msgs rm_msgs)
+ament_target_dependencies(simpal_move rclcpp rclcpp_components rclcpp_action tf2_ros geometry_msgs tf2_geometry_msgs nav_msgs nav2_msgs move_msg)
 
 # register node
 rclcpp_components_register_nodes(simpal_move "simpal_move::RMSimpleMove")

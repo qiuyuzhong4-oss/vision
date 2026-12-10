@@ -1,4 +1,4 @@
-/rm_serial_driver:
+/serial_driver:
   ros__parameters:
     # 串口设备配置
     device_name: /dev/ttyUSB0        # 串口设备路径

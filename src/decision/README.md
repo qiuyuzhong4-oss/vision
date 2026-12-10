@@ -73,18 +73,18 @@ IDLE ──(game=4)──> GO_POINT1 ──> GO_POINT2 ──> GO_GAIN ──> H
 
 | 话题 | 类型 | 说明 |
 |------|------|------|
-| `/data_mcu` | rm_msgs/DataMCU | MCU 状态 (云台角度、弹速等) |
-| `/data_ref` | rm_msgs/DataRef | 裁判系统 (血量、比赛阶段) |
-| `/data_aim` | rm_msgs/DataAim | 视觉自瞄 (目标角度、开火模式) |
-| `/nav_status` | rm_msgs/NavStatus | 导航状态 (到达/运行中/失败) |
+| `/data_mcu` | msg/DataMCU | MCU 状态 (云台角度、弹速等) |
+| `/data_ref` | msg/DataRef | 裁判系统 (血量、比赛阶段) |
+| `/data_aim` | msg/DataAim | 视觉自瞄 (目标角度、开火模式) |
+| `/nav_status` | msg/NavStatus | 导航状态 (到达/运行中/失败) |
 | `/cmd_vel_move` | geometry_msgs/Twist | simple_move 输出的底盘速度 |
 
 ### 发布
 
 | 话题 | 类型 | 说明 |
 |------|------|------|
-| `/data_ai` | rm_msgs/DataAI | 综合控制指令 → 串口 → MCU |
-| `/nav_goal` | rm_msgs/NavGoal | 导航目标 → simple_move |
+| `/data_ai` | msg/DataAI | 综合控制指令 → 串口 → MCU |
+| `/nav_goal` | msg/NavGoal | 导航目标 → simple_move |
 
 ## reserved 标志位 (DataAI.reserved)
 

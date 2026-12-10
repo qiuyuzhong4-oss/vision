@@ -6,7 +6,7 @@
 
 ### 1. 修改数据包 ID
 
-在 `include/rm_serial_driver/protocol.hpp` 中修改：
+在 `include/serial_driver/protocol.hpp` 中修改：
 
 ```cpp
 // 修改数据包标识符
@@ -47,7 +47,7 @@ typedef struct __attribute__((packed))
     // uint16_t voltage;   // 电压
 ```
 
-**注意**：修改后需要同步修改 `rm_msgs` 包中的消息定义！
+**注意**：修改后需要同步修改 `msg` 包中的消息定义！
 
 ### 3. 修改 AI 控制数据结构
 
@@ -104,12 +104,12 @@ typedef struct __attribute__((packed))
 } PackageVision_t;
 ```
 
-#### 步骤 2：在 `rm_serial_driver.cpp` 中添加处理逻辑
+#### 步骤 2：在 `serial_driver.cpp` 中添加处理逻辑
 
 在 `get_expected_length()` 函数中添加：
 
 ```cpp
-size_t RMSerialDriver::get_expected_length(uint8_t id)
+size_t SerialDriver::get_expected_length(uint8_t id)
 {
   switch (id)
   {
@@ -128,7 +128,7 @@ size_t RMSerialDriver::get_expected_length(uint8_t id)
 在 `process_packet()` 函数中添加：
 
 ```cpp
-void RMSerialDriver::process_packet(uint8_t id, const char *data, size_t packet_size)
+void SerialDriver::process_packet(uint8_t id, const char *data, size_t packet_size)
 {
   // ... 现有代码 ...
 
@@ -139,7 +139,7 @@ void RMSerialDriver::process_packet(uint8_t id, const char *data, size_t packet_
 
     if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&vision) + 1, packet_size - 1))
     {
-      rm_msgs::msg::DataVision msg;  // 需要在 rm_msgs 中定义
+      move_msg::msg::DataVision msg;  // 需要在 msg 中定义
       std::memcpy(&msg, &vision.data, sizeof(vision.data));
       data_vision_pub_->publish(msg);
 
@@ -158,17 +158,17 @@ void RMSerialDriver::process_packet(uint8_t id, const char *data, size_t packet_
 
 #### 步骤 3：在头文件中添加发布者
 
-在 `rm_serial_driver.hpp` 中添加：
+在 `serial_driver.hpp` 中添加：
 
 ```cpp
 private:
-  rclcpp::Publisher<rm_msgs::msg::DataVision>::SharedPtr data_vision_pub_;
+  rclcpp::Publisher<move_msg::msg::DataVision>::SharedPtr data_vision_pub_;
 ```
 
 #### 步骤 4：在构造函数中创建发布者
 
 ```cpp
-data_vision_pub_ = this->create_publisher<rm_msgs::msg::DataVision>(
+data_vision_pub_ = this->create_publisher<move_msg::msg::DataVision>(
     topic_prefix + "/data_vision", 10);
 ```
 
@@ -199,7 +199,7 @@ typedef struct __attribute__((packed))
 } PackageMotor_t;
 ```
 
-### 2. 创建 ROS 消息（rm_msgs/msg/DataMotor.msg）
+### 2. 创建 ROS 消息（move_msg/msg/DataMotor.msg）
 
 ```
 int16 motor1_speed
@@ -215,19 +215,19 @@ uint8 motor_status
 
 ### 3. 修改驱动代码
 
-在 `rm_serial_driver.hpp` 中：
+在 `serial_driver.hpp` 中：
 
 ```cpp
-#include "rm_msgs/msg/data_motor.hpp"
+#include "move_msg/msg/data_motor.hpp"
 
 private:
-  rclcpp::Publisher<rm_msgs::msg::DataMotor>::SharedPtr data_motor_pub_;
+  rclcpp::Publisher<move_msg::msg::DataMotor>::SharedPtr data_motor_pub_;
 ```
 
-在 `rm_serial_driver.cpp` 构造函数中：
+在 `serial_driver.cpp` 构造函数中：
 
 ```cpp
-data_motor_pub_ = this->create_publisher<rm_msgs::msg::DataMotor>(
+data_motor_pub_ = this->create_publisher<move_msg::msg::DataMotor>(
     topic_prefix + "/data_motor", 10);
 ```
 
@@ -248,7 +248,7 @@ else if (id == ID_MOTOR)
 
   if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&motor) + 1, packet_size - 1))
   {
-    rm_msgs::msg::DataMotor msg;
+    move_msg::msg::DataMotor msg;
     msg.motor1_speed = motor.data.motor1_speed;
     msg.motor2_speed = motor.data.motor2_speed;
     msg.motor3_speed = motor.data.motor3_speed;
@@ -360,10 +360,10 @@ uint16_t received = bytes[0] | (bytes[1] << 8);
 cd ~/MOVE_AI
 
 # 先编译消息包
-colcon build --packages-select rm_msgs
+colcon build --packages-select msg
 
 # 再编译驱动
-colcon build --packages-select rm_serial_driver
+colcon build --packages-select serial_driver
 
 # 加载环境
 source install/setup.bash
@@ -374,7 +374,7 @@ source install/setup.bash
 ### 1. 启用调试日志
 
 ```bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args --log-level debug
+ros2 run serial_driver serial_driver --ros-args --log-level debug
 ```
 
 ### 2. 查看原始数据

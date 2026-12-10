@@ -1,17 +1,19 @@
 #pragma once
 
 #include <rclcpp/rclcpp.hpp>
-#include <rm_msgs/msg/data_mcu.hpp>
-#include <rm_msgs/msg/data_ref.hpp>
-#include <rm_msgs/msg/data_ai.hpp>
-#include <rm_msgs/msg/data_aim.hpp>
-#include <rm_msgs/msg/nav_goal.hpp>
-#include <rm_msgs/msg/nav_status.hpp>
+#include <move_msg/msg/data_mcu.hpp>
+#include <move_msg/msg/data_ref.hpp>
+#include <move_msg/msg/data_ai.hpp>
+#include <move_msg/msg/data_aim.hpp>
+#include <move_msg/msg/nav_goal.hpp>
+#include <move_msg/msg/nav_status.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <atomic>
 #include <mutex>
 #include <random>
 #include <chrono>
+
+namespace msg_types = ::move_msg::msg;
 
 namespace decision
 {
@@ -45,10 +47,10 @@ public:
 
 private:
   // 回调函数
-  void data_mcu_callback(const rm_msgs::msg::DataMCU::SharedPtr msg);
-  void data_ref_callback(const rm_msgs::msg::DataRef::SharedPtr msg);
-  void data_aim_callback(const rm_msgs::msg::DataAim::SharedPtr msg);
-  void nav_status_callback(const rm_msgs::msg::NavStatus::SharedPtr msg);
+  void data_mcu_callback(const msg_types::DataMCU::SharedPtr msg);
+  void data_ref_callback(const msg_types::DataRef::SharedPtr msg);
+  void data_aim_callback(const msg_types::DataAim::SharedPtr msg);
+  void nav_status_callback(const msg_types::NavStatus::SharedPtr msg);
   void cmd_vel_move_callback(const geometry_msgs::msg::Twist::SharedPtr msg);
   // 定时器回调
   void control_timer_callback();
@@ -62,25 +64,25 @@ private:
   Waypoint random_patrol_point();
 
   // 订阅者
-  rclcpp::Subscription<rm_msgs::msg::DataMCU>::SharedPtr data_mcu_sub_;
-  rclcpp::Subscription<rm_msgs::msg::DataRef>::SharedPtr data_ref_sub_;
-  rclcpp::Subscription<rm_msgs::msg::DataAim>::SharedPtr data_aim_sub_;
-  rclcpp::Subscription<rm_msgs::msg::NavStatus>::SharedPtr nav_status_sub_;
+  rclcpp::Subscription<msg_types::DataMCU>::SharedPtr data_mcu_sub_;
+  rclcpp::Subscription<msg_types::DataRef>::SharedPtr data_ref_sub_;
+  rclcpp::Subscription<msg_types::DataAim>::SharedPtr data_aim_sub_;
+  rclcpp::Subscription<msg_types::NavStatus>::SharedPtr nav_status_sub_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_move_sub_;
 
   // 发布者
-  rclcpp::Publisher<rm_msgs::msg::DataAI>::SharedPtr data_ai_pub_;
-  rclcpp::Publisher<rm_msgs::msg::NavGoal>::SharedPtr nav_goal_pub_;
+  rclcpp::Publisher<msg_types::DataAI>::SharedPtr data_ai_pub_;
+  rclcpp::Publisher<msg_types::NavGoal>::SharedPtr nav_goal_pub_;
 
   // 定时器
   rclcpp::TimerBase::SharedPtr control_timer_;
 
   // 状态数据 (mutex保护)
   std::mutex mutex_;
-  rm_msgs::msg::DataMCU latest_mcu_data_;
-  rm_msgs::msg::DataRef latest_ref_data_;
-  rm_msgs::msg::DataAim latest_aim_data_;
-  rm_msgs::msg::NavStatus latest_nav_status_;
+  msg_types::DataMCU latest_mcu_data_;
+  msg_types::DataRef latest_ref_data_;
+  msg_types::DataAim latest_aim_data_;
+  msg_types::NavStatus latest_nav_status_;
   geometry_msgs::msg::Twist latest_cmd_vel_;
 
   // 原子状态标志

@@ -1,5 +1,5 @@
 <package format="2">
-  <name>rm_serial_driver</name>
+  <name>serial_driver</name>
   <version>0.0.0</version>
   <description>ROS2 Humble Serial Driver</description>
   <maintainer email="your_email@example.com">Your Name</maintainer>
@@ -10,7 +10,7 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>serial</depend>
-  <depend>rm_msgs</depend>  
+  <depend>move_msg</depend>
 
   <export>
     <build_type>ament_cmake</build_type>

@@ -33,20 +33,20 @@ DecisionNode::DecisionNode(const rclcpp::NodeOptions &options)
   wp_gain_   = load_wp("wp_gain");
 
   // 创建订阅者
-  data_mcu_sub_ = this->create_subscription<rm_msgs::msg::DataMCU>(
+  data_mcu_sub_ = this->create_subscription<msg_types::DataMCU>(
     "/data_mcu", 10, std::bind(&DecisionNode::data_mcu_callback, this, std::placeholders::_1));
-  data_ref_sub_ = this->create_subscription<rm_msgs::msg::DataRef>(
+  data_ref_sub_ = this->create_subscription<msg_types::DataRef>(
     "/data_ref", 10, std::bind(&DecisionNode::data_ref_callback, this, std::placeholders::_1));
-  data_aim_sub_ = this->create_subscription<rm_msgs::msg::DataAim>(
+  data_aim_sub_ = this->create_subscription<msg_types::DataAim>(
     "/data_aim", 10, std::bind(&DecisionNode::data_aim_callback, this, std::placeholders::_1));
-  nav_status_sub_ = this->create_subscription<rm_msgs::msg::NavStatus>(
+  nav_status_sub_ = this->create_subscription<msg_types::NavStatus>(
     "/nav_status", 10, std::bind(&DecisionNode::nav_status_callback, this, std::placeholders::_1));
   cmd_vel_move_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
     "/cmd_vel_move", 10, std::bind(&DecisionNode::cmd_vel_move_callback, this, std::placeholders::_1));
 
   // 创建发布者
-  data_ai_pub_ = this->create_publisher<rm_msgs::msg::DataAI>("/data_ai", 10);
-  nav_goal_pub_ = this->create_publisher<rm_msgs::msg::NavGoal>("/nav_goal", 10);
+  data_ai_pub_ = this->create_publisher<msg_types::DataAI>("/data_ai", 10);
+  nav_goal_pub_ = this->create_publisher<msg_types::NavGoal>("/nav_goal", 10);
 
   // 创建控制定时器
   auto period = std::chrono::duration<double>(1.0 / control_freq);
@@ -70,27 +70,27 @@ DecisionNode::~DecisionNode()
 
 // ==================== 回调函数 ====================
 
-void DecisionNode::data_mcu_callback(const rm_msgs::msg::DataMCU::SharedPtr msg)
+void DecisionNode::data_mcu_callback(const msg_types::DataMCU::SharedPtr msg)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   latest_mcu_data_ = *msg;
   has_mcu_data_ = true;
 }
 
-void DecisionNode::data_ref_callback(const rm_msgs::msg::DataRef::SharedPtr msg)
+void DecisionNode::data_ref_callback(const msg_types::DataRef::SharedPtr msg)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   latest_ref_data_ = *msg;
 }
 
-void DecisionNode::data_aim_callback(const rm_msgs::msg::DataAim::SharedPtr msg)
+void DecisionNode::data_aim_callback(const msg_types::DataAim::SharedPtr msg)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   latest_aim_data_ = *msg;
   has_aim_data_ = true;
 }
 
-void DecisionNode::nav_status_callback(const rm_msgs::msg::NavStatus::SharedPtr msg)
+void DecisionNode::nav_status_callback(const msg_types::NavStatus::SharedPtr msg)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   latest_nav_status_ = *msg;
@@ -107,7 +107,7 @@ void DecisionNode::cmd_vel_move_callback(const geometry_msgs::msg::Twist::Shared
 
 void DecisionNode::send_nav_goal(const Waypoint &wp, uint8_t mode, float max_speed, float tolerance)
 {
-  auto msg = rm_msgs::msg::NavGoal();
+  auto msg = msg_types::NavGoal();
   msg.control_mode = mode;
   msg.x = wp.x;
   msg.y = wp.y;
@@ -408,7 +408,7 @@ void DecisionNode::send_control_command()
 {
   std::lock_guard<std::mutex> lock(mutex_);
 
-  auto msg = rm_msgs::msg::DataAI();
+  auto msg = msg_types::DataAI();
 
   // 云台控制
   if (enable_aim_ && aim_target_found_ && has_aim_data_) {

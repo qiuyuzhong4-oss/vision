@@ -27,7 +27,7 @@
                              │ 串口通信
                              ↓
 ┌─────────────────────────────────────────────────────────────────┐
-│                    rm_serial_driver (串口驱动)                   │
+│                    serial_driver (串口驱动)                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │ 发布: /data_mcu (MCU状态)                                 │  │
 │  │       /data_ref (裁判系统数据)                            │  │
@@ -76,7 +76,7 @@
 
 ## 🔧 功能模块
 
-### 1. **rm_serial_driver** - 串口驱动
+### 1. **serial_driver** - 串口驱动
 - 与下位机 MCU 进行串口通信
 - 接收 MCU 状态、裁判系统数据、云台状态
 - 发送综合控制指令到 MCU
@@ -126,7 +126,7 @@ source install/setup.bash
 
 #### 1️⃣ 启动串口驱动
 ```bash
-ros2 launch rm_serial_driver serial_driver.launch.py
+ros2 launch serial_driver serial_driver.launch.py
 ```
 
 #### 2️⃣ 启动导航系统
@@ -210,14 +210,14 @@ ros2 launch rm_vision_bringup calibration.launch.py \
 
 | 话题名称 | 消息类型 | 发布者 | 订阅者 | 说明 |
 |---------|---------|--------|--------|------|
-| `/data_mcu` | `rm_msgs/DataMCU` | serial_driver | decision | MCU 状态数据 |
-| `/data_ref` | `rm_msgs/DataRef` | serial_driver | decision | 裁判系统数据 |
-| `/gimbal/state` | `rm_msgs/GimbalState` | serial_driver | vision | 云台状态（姿态、速度） |
-| `/vision/aim` | `rm_msgs/DataAim` | vision | decision | 视觉自瞄控制（仅云台） |
-| `/nav_goal` | `rm_msgs/NavGoal` | decision | simple_move | 导航目标 |
-| `/nav_status` | `rm_msgs/NavStatus` | simple_move | decision | 导航状态反馈 |
+| `/data_mcu` | `move_msg/DataMCU` | serial_driver | decision | MCU 状态数据 |
+| `/data_ref` | `move_msg/DataRef` | serial_driver | decision | 裁判系统数据 |
+| `/gimbal/state` | `move_msg/GimbalState` | serial_driver | vision | 云台状态（姿态、速度） |
+| `/vision/aim` | `move_msg/DataAim` | vision | decision | 视觉自瞄控制（仅云台） |
+| `/nav_goal` | `move_msg/NavGoal` | decision | simple_move | 导航目标 |
+| `/nav_status` | `move_msg/NavStatus` | simple_move | decision | 导航状态反馈 |
 | `/cmd_vel_move` | `geometry_msgs/Twist` | simple_move | decision | 底盘速度指令 |
-| `/data_ai` | `rm_msgs/DataAI` | decision | serial_driver | 综合控制指令（云台+底盘） |
+| `/data_ai` | `move_msg/DataAI` | decision | serial_driver | 综合控制指令（云台+底盘） |
 
 ### 数据流向
 
@@ -260,20 +260,20 @@ ros2 topic echo /nav_status
 
 #### NAV 模式（路径规划）
 ```bash
-ros2 topic pub --once /nav_goal rm_msgs/msg/NavGoal \
-  "{mode: 1, target_x: 4.0, target_y: -4.0, target_angle: 0.0, max_speed: 1.0, tolerance: 0.1}"
+ros2 topic pub --once /nav_goal move_msg/msg/NavGoal \
+  "{control_mode: 1, x: 4.0, y: -4.0, angle: 0.0, max_speed: 1.0, tolerance: 0.1}"
 ```
 
 #### PID 模式（直接控制）
 ```bash
-ros2 topic pub --once /nav_goal rm_msgs/msg/NavGoal \
-  "{mode: 0, target_x: 1.0, target_y: 0.5, target_angle: 0.0, max_speed: 0.5, tolerance: 0.05}"
+ros2 topic pub --once /nav_goal move_msg/msg/NavGoal \
+  "{control_mode: 0, x: 1.0, y: 0.5, angle: 0.0, max_speed: 0.5, tolerance: 0.05}"
 ```
 
 ### 可视化
 ```bash
 # 启动 RViz 查看导航
-rviz2 -d $(ros2 pkg prefix rm_bringup)/share/rm_bringup/rviz/nav.rviz
+rviz2 -d $(ros2 pkg prefix nav_bringup)/share/nav_bringup/rviz/nav.rviz
 
 # 查看 TF 树
 ros2 run tf2_tools view_frames
@@ -307,8 +307,8 @@ uint8 reserved          # 底盘模式
 ```
 uint8 MODE_PID = 0      # PID 直接控制
 uint8 MODE_NAV = 1      # Nav2 导航
-uint8 mode
-float32 target_x, target_y, target_angle
+uint8 control_mode
+float32 x, y, angle
 float32 max_speed, tolerance
 ```
 
@@ -353,20 +353,17 @@ ros2 run decision decision_node --ros-args --log-level debug
 ```
 MOVE_AI/
 ├── io/
-│   ├── rm_serial_driver/   # 串口驱动（独立 ROS 包）
-│   ├── livox_ros_driver2/   # Livox 雷达 ROS 驱动
-│   ├── ros2/                # 视觉侧 ROS 通信适配
-│   ├── gimbal/              # 云台串口接口
-│   ├── cboard.cpp/.hpp      # CAN 控制板接口
-│   └── ...                  # 相机、IMU 和 serial 库
-├── tools/                  # 通用工具代码
+│   ├── msg/                  # ROS 消息定义
+│   ├── serial_driver/     # 串口驱动
+│   ├── livox_ros_driver2/    # Livox 雷达驱动
+│   └── ...                   # 其他硬件接口
 ├── src/
-│   ├── rm_msgs/             # ROS 消息定义（保留为独立包）
-│   ├── rm_vision/           # 视觉系统
-│   ├── nav/              # 导航相关
-│   │   └── rm_simple_move/  # 运动控制
-│   ├── decision/         # 决策节点
-│   └── rm_bringup/          # 启动文件
+│   ├── decision/             # 决策节点
+│   ├── vision/               # 视觉系统
+│   └── nav/
+│       ├── nav_bringup/      # 导航启动文件
+│       └── simpal_move/      # 运动控制
+├── tools/                    # 通用工具代码
 └── README.md
 ```
 

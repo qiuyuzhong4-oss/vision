@@ -6,7 +6,7 @@
 
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import NavGoal, NavStatus
+from move_msg.msg import NavGoal, NavStatus
 from geometry_msgs.msg import PoseStamped, Twist
 import sys
 
@@ -49,10 +49,10 @@ class SimpleMoveTest(Node):
     def send_goal(self, mode, x, y, angle, max_speed=2.0, tolerance=0.1):
         """发送目标点"""
         msg = NavGoal()
-        msg.mode = mode
-        msg.target_x = x
-        msg.target_y = y
-        msg.target_angle = angle
+        msg.control_mode = mode
+        msg.x = x
+        msg.y = y
+        msg.angle = angle
         msg.max_speed = max_speed
         msg.tolerance = tolerance
 

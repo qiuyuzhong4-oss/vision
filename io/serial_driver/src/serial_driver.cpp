@@ -1,4 +1,4 @@
-#include "rm_serial_driver/rm_serial_driver.hpp"
+#include "serial_driver/serial_driver.hpp"
 
 #include <chrono>
 #include <cstring>
@@ -9,14 +9,14 @@
 #include <std_msgs/msg/string.hpp>
 #include <thread>
 
-namespace rm_serial_driver
+namespace serial_driver
 {
 
   /**
    * @brief 构造函数：初始化节点，配置参数，打开串口，创建发布者和订阅者，启动接收线程
    */
-  RMSerialDriver::RMSerialDriver(const rclcpp::NodeOptions &options)
-      : Node("rm_serial_driver", options),
+  SerialDriver::SerialDriver(const rclcpp::NodeOptions &options)
+      : Node("serial_driver", options),
         running_(true),
         is_connected_(false),
         last_receive_time_(std::chrono::steady_clock::now())
@@ -36,18 +36,18 @@ namespace rm_serial_driver
     RCLCPP_INFO(get_logger(), "========================================");
 
     // 创建发布者和订阅者
-    data_mcu_pub_ = this->create_publisher<rm_msgs::msg::DataMCU>("/data_mcu", 10);
-    data_ref_pub_ = this->create_publisher<rm_msgs::msg::DataRef>("/data_ref", 10);
+    data_mcu_pub_ = this->create_publisher<msg_types::DataMCU>("/data_mcu", 10);
+    data_ref_pub_ = this->create_publisher<msg_types::DataRef>("/data_ref", 10);
 
     // 订阅视觉控制指令
-    data_ai_sub_ = this->create_subscription<rm_msgs::msg::DataAI>(
+    data_ai_sub_ = this->create_subscription<msg_types::DataAI>(
         "/data_ai", 10,
-        std::bind(&RMSerialDriver::data_ai_callback, this, std::placeholders::_1));
+        std::bind(&SerialDriver::data_ai_callback, this, std::placeholders::_1));
 
     // 同时订阅导航控制指令（用于底盘控制）
-    auto chassis_sub = this->create_subscription<rm_msgs::msg::DataAI>(
+    auto chassis_sub = this->create_subscription<msg_types::DataAI>(
         "/cmd_vel_move", 10,
-        std::bind(&RMSerialDriver::data_ai_callback, this, std::placeholders::_1));
+        std::bind(&SerialDriver::data_ai_callback, this, std::placeholders::_1));
 
     RCLCPP_INFO(get_logger(), "话题配置:");
     RCLCPP_INFO(get_logger(), "  发布: /data_mcu (MCU状态)");
@@ -67,14 +67,14 @@ namespace rm_serial_driver
     }
 
     // 启动接收线程
-    read_thread_ = std::thread(&RMSerialDriver::receive_data, this);
+    read_thread_ = std::thread(&SerialDriver::receive_data, this);
 
     // 启动统计定时器
     if (enable_statistics_)
     {
       statistics_timer_ = this->create_wall_timer(
           std::chrono::seconds(5),
-          std::bind(&RMSerialDriver::statistics_timer_callback, this));
+          std::bind(&SerialDriver::statistics_timer_callback, this));
     }
 
     RCLCPP_INFO(get_logger(), "RM Serial Driver 启动完成！");
@@ -83,7 +83,7 @@ namespace rm_serial_driver
   /**
    * @brief 析构函数：关闭串口，停止接收线程
    */
-  RMSerialDriver::~RMSerialDriver()
+  SerialDriver::~SerialDriver()
   {
     RCLCPP_INFO(get_logger(), "RM Serial Driver 正在关闭...");
 
@@ -102,7 +102,7 @@ namespace rm_serial_driver
   /**
    * @brief 打开串口
    */
-  bool RMSerialDriver::open_port()
+  bool SerialDriver::open_port()
   {
     try
     {
@@ -131,7 +131,7 @@ namespace rm_serial_driver
   /**
    * @brief 关闭串口
    */
-  void RMSerialDriver::close_port()
+  void SerialDriver::close_port()
   {
     if (serial_port_ && serial_port_->isOpen())
     {
@@ -150,7 +150,7 @@ namespace rm_serial_driver
   /**
    * @brief AI 数据回调函数：接收 AI 控制命令并发送给单片机
    */
-  void RMSerialDriver::data_ai_callback(const rm_msgs::msg::DataAI::SharedPtr msg)
+  void SerialDriver::data_ai_callback(const msg_types::DataAI::SharedPtr msg)
   {
     if (!is_connected_ || !serial_port_ || !serial_port_->isOpen())
     {
@@ -216,7 +216,7 @@ namespace rm_serial_driver
    * @brief 获取期望的数据包长度
    * @param id 数据包 ID
    */
-  size_t RMSerialDriver::get_expected_length(uint8_t id)
+  size_t SerialDriver::get_expected_length(uint8_t id)
   {
     switch (id)
     {
@@ -232,7 +232,7 @@ namespace rm_serial_driver
   /**
    * @brief 处理接收到的数据包
    */
-  void RMSerialDriver::process_packet(uint8_t id, const char *data, size_t packet_size)
+  void SerialDriver::process_packet(uint8_t id, const char *data, size_t packet_size)
   {
     if (id == ID_MCU)  // 0xC4 - MCU 数据包
     {
@@ -250,7 +250,7 @@ namespace rm_serial_driver
       // CRC 校验（从 ID 之后开始，包含数据，不包括 CRC 本身）
       // if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&mcu) + 1, packet_size - 1))
       // {
-        rm_msgs::msg::DataMCU msg;
+        msg_types::DataMCU msg;
         // 逐字段赋值
         msg.mode = mcu.data.mode;
         msg.q0 = mcu.data.q[0];
@@ -288,7 +288,7 @@ namespace rm_serial_driver
       // CRC 校验
       if (crc16::CRC16_Verify(reinterpret_cast<uint8_t *>(&ref) + 1, packet_size - 1))
       {
-        rm_msgs::msg::DataRef msg;
+        msg_types::DataRef msg;
         msg.remain_hp = ref.data.remain_hp;
         msg.game_progress = ref.data.game_progress;
         msg.stage_remain_time = ref.data.stage_remain_time;
@@ -311,7 +311,7 @@ namespace rm_serial_driver
   /**
    * @brief 串口数据接收线程
    */
-  void RMSerialDriver::receive_data()
+  void SerialDriver::receive_data()
   {
     RCLCPP_INFO(get_logger(), "接收线程已启动");
 
@@ -420,7 +420,7 @@ namespace rm_serial_driver
   /**
    * @brief 重新打开串口
    */
-  void RMSerialDriver::reopen_port()
+  void SerialDriver::reopen_port()
   {
     // 关闭旧串口
     close_port();
@@ -445,7 +445,7 @@ namespace rm_serial_driver
   /**
    * @brief 统计信息定时器回调
    */
-  void RMSerialDriver::statistics_timer_callback()
+  void SerialDriver::statistics_timer_callback()
   {
     if (!is_connected_)
     {
@@ -462,7 +462,7 @@ namespace rm_serial_driver
                 rx_count_.load(), tx_count_.load(), crc_error_count_.load(), duration);
   }
 
-} // namespace rm_serial_driver
+} // namespace serial_driver
 
 #include "rclcpp_components/register_node_macro.hpp"
-RCLCPP_COMPONENTS_REGISTER_NODE(rm_serial_driver::RMSerialDriver)
+RCLCPP_COMPONENTS_REGISTER_NODE(serial_driver::SerialDriver)

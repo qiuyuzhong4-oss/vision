@@ -39,7 +39,7 @@ sudo make install
 
 ```bash
 cd ~/MOVE_AI
-colcon build --packages-select rm_serial_driver
+colcon build --packages-select serial_driver
 source install/setup.bash
 ```
 
@@ -48,7 +48,7 @@ source install/setup.bash
 编辑 `config/serial_config.yaml`：
 
 ```yaml
-/rm_serial_driver:
+/serial_driver:
   ros__parameters:
     device_name: /dev/ttyACM0      # 串口设备
     baud_rate: 115200               # 波特率
@@ -62,7 +62,7 @@ source install/setup.bash
 #### 单个串口
 
 ```bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args \
+ros2 run serial_driver serial_driver --ros-args \
   -p device_name:=/dev/ttyACM0 \
   -p baud_rate:=115200 \
   -p topic_prefix:=serial
@@ -71,7 +71,7 @@ ros2 run rm_serial_driver rm_serial_driver --ros-args \
 #### 多个串口（使用 launch 文件）
 
 ```bash
-ros2 launch rm_serial_driver rm_serial_driver.launch.py
+ros2 launch serial_driver serial_driver.launch.py
 ```
 
 ### 5. 查看话题
@@ -87,7 +87,7 @@ ros2 topic echo /serial/data_mcu
 ros2 topic echo /serial/data_ref
 
 # 发送 AI 控制命令
-ros2 topic pub /serial/data_ai rm_msgs/msg/DataAI "{...}"
+ros2 topic pub /serial/data_ai move_msg/msg/DataAI "{...}"
 ```
 
 ## 话题接口
@@ -96,14 +96,14 @@ ros2 topic pub /serial/data_ai rm_msgs/msg/DataAI "{...}"
 
 | 话题名 | 消息类型 | 说明 |
 |--------|---------|------|
-| `{prefix}/data_ai` | `rm_msgs/msg/DataAI` | AI 控制命令，发送给单片机 |
+| `{prefix}/data_ai` | `move_msg/msg/DataAI` | AI 控制命令，发送给单片机 |
 
 ### 发布的话题
 
 | 话题名 | 消息类型 | 说明 |
 |--------|---------|------|
-| `{prefix}/data_mcu` | `rm_msgs/msg/DataMCU` | 单片机姿态数据（四元数、欧拉角） |
-| `{prefix}/data_ref` | `rm_msgs/msg/DataRef` | 裁判系统数据（血量、比赛进度） |
+| `{prefix}/data_mcu` | `move_msg/msg/DataMCU` | 单片机姿态数据（四元数、欧拉角） |
+| `{prefix}/data_ref` | `move_msg/msg/DataRef` | 裁判系统数据（血量、比赛进度） |
 
 ## 参数说明
 
@@ -188,7 +188,7 @@ struct DataAI {
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import DataMCU
+from move_msg.msg import DataMCU
 
 class MCUListener(Node):
     def __init__(self):
@@ -222,7 +222,7 @@ if __name__ == '__main__':
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import DataAI
+from move_msg.msg import DataAI
 
 class AIController(Node):
     def __init__(self):
@@ -256,8 +256,8 @@ if __name__ == '__main__':
 
 ```cpp
 #include <rclcpp/rclcpp.hpp>
-#include "rm_msgs/msg/data_mcu.hpp"
-#include "rm_msgs/msg/data_ai.hpp"
+#include "move_msg/msg/data_mcu.hpp"
+#include "move_msg/msg/data_ai.hpp"
 
 class RMController : public rclcpp::Node
 {
@@ -265,12 +265,12 @@ public:
   RMController() : Node("rm_controller")
   {
     // 订阅 MCU 数据
-    mcu_sub_ = create_subscription<rm_msgs::msg::DataMCU>(
+    mcu_sub_ = create_subscription<move_msg::msg::DataMCU>(
       "serial/data_mcu", 10,
       std::bind(&RMController::mcu_callback, this, std::placeholders::_1));
 
     // 发布 AI 控制命令
-    ai_pub_ = create_publisher<rm_msgs::msg::DataAI>("serial/data_ai", 10);
+    ai_pub_ = create_publisher<move_msg::msg::DataAI>("serial/data_ai", 10);
 
     // 定时发送控制命令
     timer_ = create_wall_timer(
@@ -279,7 +279,7 @@ public:
   }
 
 private:
-  void mcu_callback(const rm_msgs::msg::DataMCU::SharedPtr msg)
+  void mcu_callback(const move_msg::msg::DataMCU::SharedPtr msg)
   {
     RCLCPP_INFO(get_logger(), "姿态: yaw=%.2f, pitch=%.2f, roll=%.2f",
                 msg->gimbal.yaw, msg->gimbal.pit, msg->gimbal.rol);
@@ -287,15 +287,19 @@ private:
 
   void send_command()
   {
-    auto msg = rm_msgs::msg::DataAI();
-    msg.delta_eulr.yaw = 0.1;
-    msg.delta_pos.vx = 1.0;
-    msg.notice = 1;
-    ai_pub_->publish(msg);
+    auto data_msg = move_msg::msg::DataAI();
+    data_msg.delta_eulr.yaw = 0.1;
+    data_msg.delta_eulr.pit = 0.0;
+    data_msg.delta_eulr.rol = 0.0;
+    data_msg.delta_pos.vx = 1.0;
+    data_msg.delta_pos.vy = 0.0;
+    data_msg.delta_pos.wz = 0.0;
+    data_msg.notice = 1;
+    ai_pub_->publish(data_msg);
   }
 
-  rclcpp::Subscription<rm_msgs::msg::DataMCU>::SharedPtr mcu_sub_;
-  rclcpp::Publisher<rm_msgs::msg::DataAI>::SharedPtr ai_pub_;
+  rclcpp::Subscription<move_msg::msg::DataMCU>::SharedPtr mcu_sub_;
+  rclcpp::Publisher<move_msg::msg::DataAI>::SharedPtr ai_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 
@@ -327,7 +331,7 @@ sudo chmod 666 /dev/ttyACM0
 ### 查看详细日志
 
 ```bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args --log-level debug
+ros2 run serial_driver serial_driver --ros-args --log-level debug
 ```
 
 ### 测试串口通信
@@ -381,7 +385,7 @@ if (serial_buffer_.size() > 8192)  // 默认 4096
 // 减少统计频率
 statistics_timer_ = this->create_wall_timer(
     std::chrono::seconds(10),  // 默认 5 秒
-    std::bind(&RMSerialDriver::statistics_timer_callback, this));
+    std::bind(&SerialDriver::statistics_timer_callback, this));
 ```
 
 ### 3. 禁用调试日志
@@ -389,7 +393,7 @@ statistics_timer_ = this->create_wall_timer(
 生产环境中使用 INFO 级别：
 
 ```bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args --log-level info
+ros2 run serial_driver serial_driver --ros-args --log-level info
 ```
 
 ## 更多文档

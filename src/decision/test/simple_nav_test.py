@@ -6,7 +6,7 @@
 
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import NavGoal, NavStatus
+from move_msg.msg import NavGoal, NavStatus
 import time
 import math
 

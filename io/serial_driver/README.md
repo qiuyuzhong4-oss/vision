@@ -1,4 +1,4 @@
-# RM Serial Driver
+# RM Serial Driver(原move_ai串口思路)
 
 ROS 2 串口驱动程序，用于与单片机进行可靠的串口通信。
 
@@ -28,7 +28,7 @@ sudo make install
 
 ```bash
 cd ~/MOVE_AI
-colcon build --packages-select rm_serial_driver
+colcon build --packages-select serial_driver
 source install/setup.bash
 ```
 
@@ -37,7 +37,7 @@ source install/setup.bash
 编辑 `config/serial_config.yaml`：
 
 ```yaml
-/rm_serial_driver:
+/serial_driver:
   ros__parameters:
     device_name: /dev/ttyACM0    # 修改为你的串口设备
     baud_rate: 115200             # 修改为你的波特率
@@ -47,10 +47,10 @@ source install/setup.bash
 
 ```bash
 # 使用配置文件启动
-ros2 launch rm_serial_driver rm_serial_driver.launch.py
+ros2 launch serial_driver serial_driver.launch.py
 
 # 或直接运行节点
-ros2 run rm_serial_driver rm_serial_driver --ros-args --params-file config/serial_config.yaml
+ros2 run serial_driver serial_driver --ros-args --params-file config/serial_config.yaml
 ```
 
 ### 5. 查看数据
@@ -66,7 +66,7 @@ ros2 topic echo /serial/data_mcu
 ros2 topic echo /serial/data_ref
 
 # 发送 AI 控制命令
-ros2 topic pub /serial/data_ai rm_msgs/msg/DataAI "{...}"
+ros2 topic pub /serial/data_ai move_msg/msg/DataAI "{...}"
 ```
 
 ## 配置参数
@@ -83,12 +83,12 @@ ros2 topic pub /serial/data_ai rm_msgs/msg/DataAI "{...}"
 
 ### 订阅
 
-- `/serial/data_ai` (`rm_msgs/msg/DataAI`) - AI 控制命令
+- `/serial/data_ai` (`move_msg/msg/DataAI`) - AI 控制命令
 
 ### 发布
 
-- `/serial/data_mcu` (`rm_msgs/msg/DataMCU`) - 单片机姿态数据
-- `/serial/data_ref` (`rm_msgs/msg/DataRef`) - 裁判系统数据
+- `/serial/data_mcu` (`move_msg/msg/DataMCU`) - 单片机姿态数据
+- `/serial/data_ref` (`move_msg/msg/DataRef`) - 裁判系统数据
 
 ## 协议格式
 
@@ -111,8 +111,8 @@ ros2 topic pub /serial/data_ai rm_msgs/msg/DataAI "{...}"
 
 只需 3 步：
 
-1. 修改 `include/rm_serial_driver/protocol.hpp` - 定义数据结构
-2. 修改 `src/rm_serial_driver.cpp` - 添加处理逻辑
+1. 修改 `include/serial_driver/protocol.hpp` - 定义数据结构
+2. 修改 `src/serial_driver.cpp` - 添加处理逻辑
 3. 重新编译 - `colcon build`
 
 详细步骤请查看 [docs/PROTOCOL_GUIDE.md](docs/PROTOCOL_GUIDE.md)。
@@ -136,7 +136,7 @@ sudo chmod 666 /dev/ttyACM0
 ### 查看详细日志
 
 ```bash
-ros2 run rm_serial_driver rm_serial_driver --ros-args --log-level debug
+ros2 run serial_driver serial_driver --ros-args --log-level debug
 ```
 
 ### 测试串口

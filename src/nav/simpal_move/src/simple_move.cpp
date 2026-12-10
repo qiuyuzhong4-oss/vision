@@ -139,7 +139,7 @@ namespace simpal_move
         );
 
         // 订阅者
-        nav_goal_sub_ = this->create_subscription<rm_msgs::msg::NavGoal>(
+        nav_goal_sub_ = this->create_subscription<msg_types::NavGoal>(
             nav_goal_topic, 10,
             std::bind(&RMSimpleMove::nav_goal_callback, this, std::placeholders::_1)
         );
@@ -151,7 +151,7 @@ namespace simpal_move
 
         // 发布者
         cmd_vel_move_pub_ = this->create_publisher<geometry_msgs::msg::Twist>(cmd_vel_output_topic, 10);
-        nav_status_pub_ = this->create_publisher<rm_msgs::msg::NavStatus>(nav_status_topic, 10);
+        nav_status_pub_ = this->create_publisher<msg_types::NavStatus>(nav_status_topic, 10);
 
         // Action Client
         nav_action_client_ = rclcpp_action::create_client<NavigateToPose>(this, "/navigate_to_pose");
@@ -379,7 +379,7 @@ namespace simpal_move
      */
     void RMSimpleMove::publish_status(float current_x, float current_y, float current_angle)
     {
-        auto status_msg = rm_msgs::msg::NavStatus();
+        auto status_msg = msg_types::NavStatus();
         status_msg.current_x = current_x;
         status_msg.current_y = current_y;
         status_msg.current_angle = current_angle;
@@ -417,7 +417,7 @@ namespace simpal_move
     /**
      * @brief 导航目标回调
      */
-    void RMSimpleMove::nav_goal_callback(const rm_msgs::msg::NavGoal::SharedPtr msg)
+    void RMSimpleMove::nav_goal_callback(const msg_types::NavGoal::SharedPtr msg)
     {
         // 更新控制模式
         uint8_t old_mode = control_mode_;

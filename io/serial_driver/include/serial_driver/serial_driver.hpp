@@ -9,20 +9,22 @@
 #include <string>
 #include <thread>
 
-#include "rm_msgs/msg/data_mcu.hpp"
-#include "rm_msgs/msg/data_ref.hpp"
-#include "rm_msgs/msg/data_ai.hpp"
-#include "rm_serial_driver/crc.hpp"
-#include "rm_serial_driver/protocol.hpp"
+#include "move_msg/msg/data_mcu.hpp"
+#include "move_msg/msg/data_ref.hpp"
+#include "move_msg/msg/data_ai.hpp"
+#include "serial_driver/crc.hpp"
+#include "serial_driver/protocol.hpp"
 
-namespace rm_serial_driver
+namespace msg_types = ::move_msg::msg;
+
+namespace serial_driver
 {
 
-  class RMSerialDriver : public rclcpp::Node
+  class SerialDriver : public rclcpp::Node
   {
   public:
-    explicit RMSerialDriver(const rclcpp::NodeOptions &options);
-    ~RMSerialDriver() override;
+    explicit SerialDriver(const rclcpp::NodeOptions &options);
+    ~SerialDriver() override;
 
   private:
     // 协议处理
@@ -36,7 +38,7 @@ namespace rm_serial_driver
     void reopen_port();
 
     // ROS 回调
-    void data_ai_callback(const rm_msgs::msg::DataAI::SharedPtr msg);
+    void data_ai_callback(const msg_types::DataAI::SharedPtr msg);
 
     // 统计定时器
     void statistics_timer_callback();
@@ -51,9 +53,9 @@ namespace rm_serial_driver
     std::unique_ptr<serial::Serial> serial_port_;
 
     // ROS 发布订阅
-    rclcpp::Publisher<rm_msgs::msg::DataMCU>::SharedPtr data_mcu_pub_;
-    rclcpp::Publisher<rm_msgs::msg::DataRef>::SharedPtr data_ref_pub_;
-    rclcpp::Subscription<rm_msgs::msg::DataAI>::SharedPtr data_ai_sub_;
+    rclcpp::Publisher<msg_types::DataMCU>::SharedPtr data_mcu_pub_;
+    rclcpp::Publisher<msg_types::DataRef>::SharedPtr data_ref_pub_;
+    rclcpp::Subscription<msg_types::DataAI>::SharedPtr data_ai_sub_;
 
     // 定时器
     rclcpp::TimerBase::SharedPtr statistics_timer_;
@@ -73,4 +75,4 @@ namespace rm_serial_driver
     std::chrono::steady_clock::time_point last_receive_time_;
   };
 
-} // namespace rm_serial_driver
+} // namespace serial_driver

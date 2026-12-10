@@ -112,7 +112,7 @@ ros2 launch rm_vision_bringup sentry_vision.launch.py
 
 ```bash
 # 1. 串口驱动
-ros2 launch rm_serial_driver serial_driver.launch.py
+ros2 launch serial_driver serial_driver.launch.py
 
 # 2. 导航系统
 ros2 launch nav_bringup nav.launch.py

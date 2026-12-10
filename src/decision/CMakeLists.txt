@@ -9,7 +9,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
-find_package(rm_msgs REQUIRED)
+find_package(move_msg REQUIRED)
 find_package(geometry_msgs REQUIRED)
 
 # 包含头文件目录
@@ -23,7 +23,7 @@ add_library(decision_node SHARED
 ament_target_dependencies(decision_node
   rclcpp
   rclcpp_components
-  rm_msgs
+  move_msg
   geometry_msgs
 )
 

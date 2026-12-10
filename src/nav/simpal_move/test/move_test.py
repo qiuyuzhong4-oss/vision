@@ -1,47 +1,43 @@
+#!/usr/bin/env python3
+"""Publish one NavGoal to test the simple_move ROS topic interface."""
+
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import GoalPose
+from move_msg.msg import NavGoal
 
-class GoalPosePublisher(Node):
+
+class NavGoalPublisher(Node):
     def __init__(self):
-        super().__init__('goal_pose_publisher')
-        self.publisher_ = self.create_publisher(GoalPose, 'goal_pose', 10)
-        self.goal_poses = [
-            {'x': 0.0, 'y': 0.0, 'angle': 0.0, 'max_speed': 10.0, 'tolerance': 0.1, 'rotor': False},
-            {'x': 2.8, 'y': -2.6, 'angle': 0.0, 'max_speed': 10.0, 'tolerance': 0.1, 'rotor': False},
-            {'x': 4.2, 'y': -1.6, 'angle': 0.0, 'max_speed': 10.0, 'tolerance': 0.1, 'rotor': False},
-            {'x': 4.2, 'y': -1.6, 'angle': 0.0, 'max_speed': 10.0, 'tolerance': 0.1, 'rotor': True},
-        ]
+        super().__init__('nav_goal_publisher')
+        self.publisher_ = self.create_publisher(NavGoal, '/nav_goal', 10)
 
-    def publish_goal_pose(self, index):
-        if index < 0 or index >= len(self.goal_poses):
-            self.get_logger().error('Invalid index')
-            return
+    def publish_goal(self, x, y, angle=0.0, control_mode=NavGoal.MODE_PID):
+        goal = NavGoal()
+        goal.control_mode = control_mode
+        goal.x = x
+        goal.y = y
+        goal.angle = angle
+        goal.max_speed = 1.0
+        goal.tolerance = 0.1
+        self.publisher_.publish(goal)
+        self.get_logger().info(f'Published NavGoal: {goal}')
 
-        goal_pose = GoalPose()
-        goal_pose.x = self.goal_poses[index]['x']
-        goal_pose.y = self.goal_poses[index]['y']
-        goal_pose.angle = self.goal_poses[index]['angle']
-        goal_pose.max_speed = self.goal_poses[index]['max_speed']
-        goal_pose.tolerance = self.goal_poses[index]['tolerance']
-        goal_pose.rotor = self.goal_poses[index]['rotor']
-
-        self.publisher_.publish(goal_pose)
-        self.get_logger().info(f'Published goal pose: {goal_pose}')
 
 def main(args=None):
     rclpy.init(args=args)
-    node = GoalPosePublisher()
-
+    node = NavGoalPublisher()
     try:
-        while rclpy.ok():
-            index = int(input('Enter the index of the goal pose to publish: '))
-            node.publish_goal_pose(index)
-    except KeyboardInterrupt:
+        x = float(input('Target x: '))
+        y = float(input('Target y: '))
+        angle = float(input('Target angle: '))
+        node.publish_goal(x, y, angle)
+        rclpy.spin_once(node, timeout_sec=0.5)
+    except (KeyboardInterrupt, ValueError):
         pass
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
 
-    node.destroy_node()
-    rclpy.shutdown()
 
 if __name__ == '__main__':
     main()

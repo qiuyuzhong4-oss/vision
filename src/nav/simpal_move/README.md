@@ -24,10 +24,8 @@
 git clone https://github.com/goldenfishs/rm_simple_move.git
 ```
 
-### 2. 安装 rm_msgs
-```bash
-git clone https://github.com/goldenfishs/rm_msgs.git
-```
+### 2. 编译本仓库消息包
+消息定义位于 `io/msg`，从仓库根目录与功能包一起构建即可。
 
 ---
 
@@ -35,12 +33,12 @@ git clone https://github.com/goldenfishs/rm_msgs.git
 
 ### 输入话题
 
-#### `/nav_goal` (rm_msgs/NavGoal)
+#### `/nav_goal` (msg/NavGoal)
 导航目标 (合并了模式和目标点)
-- `uint8 mode`: 控制模式 (0=PID, 1=NAV)
-- `float32 target_x`: 目标 x 坐标
-- `float32 target_y`: 目标 y 坐标
-- `float32 target_angle`: 目标角度 (-π ~ π)
+- `uint8 control_mode`: 控制模式 (0=PID, 1=NAV)
+- `float32 x`: 目标 X 坐标 (map)
+- `float32 y`: 目标 Y 坐标 (map)
+- `float32 angle`: 目标角度 (-π ~ π)
 - `float32 max_speed`: 最大速度 (仅 PID 模式使用)
 - `float32 tolerance`: 到达容差 (仅 PID 模式使用)
 
@@ -52,11 +50,11 @@ git clone https://github.com/goldenfishs/rm_msgs.git
 - `linear.y`: y 方向线速度
 - `angular.z`: z 轴角速度
 
-#### `/nav_status` (rm_msgs/NavStatus)
+#### `/nav_status` (msg/NavStatus)
 导航状态
-- `uint8 status`: 状态码 (0=IDLE, 1=NAVIGATING, 2=REACHED, 3=FAILED)
+- `uint8 status`: 状态码 (0=空闲, 1=运行中, 2=到达目标, 3=失败)
 - `float32 distance`: 距离目标点的距离
-- `string message`: 状态描述
+- `float32 current_x`, `current_y`, `current_angle`: 当前位姿
 
 #### `/current_pose` (geometry_msgs/PoseStamped)
 当前位置 (map 坐标系)
@@ -84,7 +82,7 @@ git clone https://github.com/goldenfishs/rm_msgs.git
 ### 1. 编译
 ```bash
 cd ~/MOVE_AI
-colcon build --packages-select rm_msgs simpal_move
+colcon build --base-paths src io --packages-up-to simpal_move
 ```
 
 ### 2. 启动节点
@@ -123,8 +121,8 @@ python3 move_test_new.py
 
 **PID 模式：**
 ```bash
-ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
-  control_mode: 1,
+ros2 topic pub /nav_goal move_msg/msg/NavGoal "{
+  control_mode: 0,
   x: 1.0,
   y: -5.0,
   angle: 0.0,
@@ -135,11 +133,11 @@ ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
 
 **NAV 模式：**
 ```bash
-ros2 topic pub /nav_goal rm_msgs/msg/NavGoal "{
-  mode: 1,
-  target_x: -2.0,
-  target_y: -1.0,
-  target_angle: 0.0,
+ros2 topic pub /nav_goal move_msg/msg/NavGoal "{
+  control_mode: 1,
+  x: -2.0,
+  y: -1.0,
+  angle: 0.0,
   max_speed: 0.0,
   tolerance: 0.0
 }" --once
@@ -217,7 +215,7 @@ rm_simple_move (Bridge)
 ```python
 import rclpy
 from rclpy.node import Node
-from rm_msgs.msg import NavGoal, NavStatus
+from move_msg.msg import NavGoal, NavStatus
 
 class MyNode(Node):
     def __init__(self):
@@ -233,10 +231,10 @@ class MyNode(Node):
     def send_goal_pid(self, x, y, angle):
         """PID 模式"""
         msg = NavGoal()
-        msg.mode = 0  # PID
-        msg.target_x = x
-        msg.target_y = y
-        msg.target_angle = angle
+        msg.control_mode = 0  # PID
+        msg.x = x
+        msg.y = y
+        msg.angle = angle
         msg.max_speed = 2.0
         msg.tolerance = 0.1
         self.goal_pub.publish(msg)
@@ -244,10 +242,10 @@ class MyNode(Node):
     def send_goal_nav(self, x, y, angle):
         """NAV 模式"""
         msg = NavGoal()
-        msg.mode = 1  # NAV
-        msg.target_x = x
-        msg.target_y = y
-        msg.target_angle = angle
+        msg.control_mode = 1  # NAV
+        msg.x = x
+        msg.y = y
+        msg.angle = angle
         self.goal_pub.publish(msg)
 
     def status_callback(self, msg):
