@@ -26,13 +26,8 @@
 ### 1. 安装依赖
 
 ```bash
-# 安装 serial 库
-git clone https://github.com/ZhaoXiangBox/serial.git
-cd serial
-mkdir build && cd build
-cmake ..
-make
-sudo make install
+# 安装 ROS 2 serial 包（Humble）
+sudo apt install ros-humble-serial
 ```
 
 ### 2. 编译

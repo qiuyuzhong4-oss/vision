@@ -1,4 +1,4 @@
-# RM Serial Driver(原move_ai串口思路)
+# RM Serial Driver(原move_ai串口思路)(更改建议,现如今是使用DataAI.msg消息段下发串口数据)(原sp25思路为直接使用串口基础库,由gimbal使用serial基础接收和解析)(后续会看看gimbal写的类)
 
 ROS 2 串口驱动程序，用于与单片机进行可靠的串口通信。
 
@@ -15,13 +15,8 @@ ROS 2 串口驱动程序，用于与单片机进行可靠的串口通信。
 ### 1. 安装依赖
 
 ```bash
-# 安装 serial 库
-git clone https://github.com/ZhaoXiangBox/serial.git
-cd serial
-mkdir build && cd build
-cmake ..
-make
-sudo make install
+# 安装 ROS 2 serial 包（Humble）
+sudo apt install ros-humble-serial
 ```
 
 ### 2. 编译
