@@ -170,3 +170,5 @@ qtcreator-*
 COLCON_IGNORE
 AMENT_IGNORE
 
+/log/
+!/docs/logs/
