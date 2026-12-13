@@ -175,3 +175,4 @@ AMENT_IGNORE
 .claude/
 #calibration_output
 /true/
+/records/
