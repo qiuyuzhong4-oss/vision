@@ -18,7 +18,7 @@ send_canid: 0xff
 can_interface: "can0"
 #####-----gimbal参数-----#####
 com_port: "/dev/ttyUSB0"
-baudrate: 115200
+baudrate: 921600
 
 # 重投影误差: 0.0654px
 camera_matrix: [1794.7763123680743, 0, 762.48990119722805, 0, 1794.6747019516008, 546.1981535799863, 0, 0, 1]

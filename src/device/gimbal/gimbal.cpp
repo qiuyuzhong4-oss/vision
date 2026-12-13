@@ -5,6 +5,11 @@
 #include "src/component/math_tools.hpp"
 #include "src/component/yaml.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <vector>
+
 namespace device
 {
 Gimbal::Gimbal(const std::string & config_path)
@@ -135,9 +140,14 @@ void Gimbal::read_thread()
 {
   component::logger()->info("[Gimbal] read_thread started.");
   int error_count = 0;
-  uint8_t byte;
+  uint8_t byte = 0;
   int total_bytes_read = 0;
   int valid_packets = 0;
+  std::vector<uint8_t> rx_buffer;
+  constexpr uint8_t kMaxPayloadSize = 64;
+  constexpr uint8_t kQuaternionCommand = 0x74;
+  constexpr size_t kQuaternionPayloadSize = 1 + 4 * sizeof(float);
+  constexpr std::array<uint8_t, 2> kHeader{'M', 'R'};
 
   while (!quit_) {
     if (error_count > 5000) {
@@ -148,116 +158,87 @@ void Gimbal::read_thread()
       continue;
     }
 
-    // 逐字节查找包头第一个字节 'M'
     if (!read(&byte, 1)) {
       error_count++;
       continue;
     }
 
-    // 读取成功，重置错误计数
     error_count = 0;
     total_bytes_read++;
+    rx_buffer.push_back(byte);
 
-    if (byte != 'M') continue;
-
-    // 读取第二个字节检查是否为 'R'
-    if (!read(&byte, 1)) {
-      error_count++;
-      continue;
-    }
-
-    total_bytes_read++;
-
-    if (byte != 'R') {
-      if (valid_packets < 3) {
-        component::logger()->debug("[Gimbal] Found 'M' but next byte is 0x{:02X}, not 'R'", byte);
+    // mrlink frame: 'M' 'R' length command payload CRC16-le.
+    while (true) {
+      auto header = std::search(rx_buffer.begin(), rx_buffer.end(), kHeader.begin(), kHeader.end());
+      if (header == rx_buffer.end()) {
+        const bool keep_m = !rx_buffer.empty() && rx_buffer.back() == 'M';
+        rx_buffer.clear();
+        if (keep_m) rx_buffer.push_back('M');
+        break;
       }
-      continue;
-    }
+      if (header != rx_buffer.begin()) rx_buffer.erase(rx_buffer.begin(), header);
+      if (rx_buffer.size() < 3) break;
 
-    // 找到包头，记录时间戳
-    rx_data_.head[0] = 'M';
-    rx_data_.head[1] = 'R';
-    auto t = std::chrono::steady_clock::now();
-
-    // 读取剩余数据
-    if (!read(
-          reinterpret_cast<uint8_t *>(&rx_data_) + sizeof(rx_data_.head),
-          sizeof(rx_data_) - sizeof(rx_data_.head))) {
-      error_count++;
-      component::logger()->warn("[Gimbal] Failed to read packet body");
-      continue;
-    }
-
-    // 验证数据合理性
-    if (rx_data_.mode > 3) {
-      // mode 应该在 0-3 范围内
-      if (valid_packets < 10) {
-        component::logger()->warn("[Gimbal] Invalid mode {}, skipping packet (possible misalignment)", rx_data_.mode);
+      const uint8_t payload_size = rx_buffer[2];
+      if (payload_size > kMaxPayloadSize) {
+        rx_buffer.erase(rx_buffer.begin());
+        continue;
       }
-      continue;
-    }
+      const size_t frame_size = 2 + 1 + 1 + payload_size + 2;
+      if (rx_buffer.size() < frame_size) break;
 
-    // 验证四元数范数是否接近1
-    float q_norm = rx_data_.q[0] * rx_data_.q[0] +
-                   rx_data_.q[1] * rx_data_.q[1] +
-                   rx_data_.q[2] * rx_data_.q[2] +
-                   rx_data_.q[3] * rx_data_.q[3];
-    if (q_norm < 0.9f || q_norm > 1.1f) {
-      if (valid_packets < 10) {
-        component::logger()->warn("[Gimbal] Invalid quaternion norm {:.3f}, skipping packet", q_norm);
+      const uint16_t calculated_crc = component::get_crc16(rx_buffer.data(), frame_size - 2);
+      const uint16_t received_crc = static_cast<uint16_t>(rx_buffer[frame_size - 2]) |
+                                    (static_cast<uint16_t>(rx_buffer[frame_size - 1]) << 8);
+      if (calculated_crc != received_crc) {
+        if (valid_packets < 5) {
+          component::logger()->warn("[Gimbal] mrlink CRC mismatch, resynchronizing");
+        }
+        rx_buffer.erase(rx_buffer.begin());
+        continue;
       }
-      continue;
+
+      const uint8_t command = rx_buffer[3];
+      if (command == kQuaternionCommand) {
+        if (payload_size < kQuaternionPayloadSize) {
+          component::logger()->warn("[Gimbal] mrlink command 0x74 payload too short: {} bytes", payload_size);
+        } else {
+          const uint8_t mode = rx_buffer[4];
+          std::array<float, 4> q_values{};
+          std::memcpy(q_values.data(), rx_buffer.data() + 5, sizeof(q_values));
+          const float q_norm = q_values[0] * q_values[0] + q_values[1] * q_values[1] +
+                               q_values[2] * q_values[2] + q_values[3] * q_values[3];
+
+          if (mode > 3) {
+            component::logger()->warn("[Gimbal] mrlink command 0x74 has invalid mode {}", mode);
+          } else if (q_norm < 0.9f || q_norm > 1.1f) {
+            if (valid_packets < 10) {
+              component::logger()->warn("[Gimbal] Invalid quaternion norm {:.3f}, skipping packet", q_norm);
+            }
+          } else {
+            const auto t = std::chrono::steady_clock::now();
+            Eigen::Quaterniond q(q_values[0], q_values[1], q_values[2], q_values[3]);
+            queue_.push({q.normalized(), t});
+            valid_packets++;
+            if (valid_packets <= 5) {
+              component::logger()->info(
+                "[Gimbal] mrlink 0x74 packet #{}: mode={}, q=[{:.3f},{:.3f},{:.3f},{:.3f}]",
+                valid_packets, mode, q_values[0], q_values[1], q_values[2], q_values[3]);
+            } else if (valid_packets % 100 == 0) {
+              component::logger()->info("[Gimbal] Received {} valid quaternion packets", valid_packets);
+            }
+
+            std::lock_guard<std::mutex> lock(mutex_);
+            mode_ = static_cast<GimbalMode>(mode);
+          }
+        }
+      }
+
+      rx_buffer.erase(rx_buffer.begin(), rx_buffer.begin() + frame_size);
     }
 
-    total_bytes_read += sizeof(rx_data_) - sizeof(rx_data_.head);
-    valid_packets++;
-
-    if (valid_packets <= 5) {
-      component::logger()->info("[Gimbal] Packet #{}: mode={}, q=[{:.3f},{:.3f},{:.3f},{:.3f}], yaw={:.3f}",
-                                valid_packets, (int)rx_data_.mode,
-                                (float)rx_data_.q[0], (float)rx_data_.q[1], (float)rx_data_.q[2], (float)rx_data_.q[3],
-                                (float)rx_data_.yaw);
-    } else if (valid_packets % 100 == 0) {
-      // 每100个包打印一次状态
-      component::logger()->info("[Gimbal] Received {} packets, total {} bytes", valid_packets, total_bytes_read);
-    }
-
-    // if (!component::check_crc16(reinterpret_cast<uint8_t *>(&rx_data_), sizeof(rx_data_))) {
-    //   component::logger()->debug("[Gimbal] CRC16 check failed.");
-    //   continue;
-    // }
-
-    error_count = 0;
-    Eigen::Quaterniond q(rx_data_.q[0], rx_data_.q[1], rx_data_.q[2], rx_data_.q[3]);
-    queue_.push({q, t});
-
-    std::lock_guard<std::mutex> lock(mutex_);
-
-    state_.yaw = rx_data_.yaw;
-    state_.yaw_vel = rx_data_.yaw_vel;
-    state_.pitch = rx_data_.pitch;
-    state_.pitch_vel = rx_data_.pitch_vel;
-    state_.bullet_speed = rx_data_.bullet_speed;
-    state_.bullet_count = rx_data_.bullet_count;
-
-    switch (rx_data_.mode) {
-      case 0:
-        mode_ = GimbalMode::IDLE;
-        break;
-      case 1:
-        mode_ = GimbalMode::AUTO_AIM;
-        break;
-      case 2:
-        mode_ = GimbalMode::SMALL_BUFF;
-        break;
-      case 3:
-        mode_ = GimbalMode::BIG_BUFF;
-        break;
-      default:
-        mode_ = GimbalMode::IDLE;
-        component::logger()->warn("[Gimbal] Invalid mode: {}", rx_data_.mode);
-        break;
+    if (rx_buffer.size() > 2 + 1 + 1 + kMaxPayloadSize + 2) {
+      rx_buffer.erase(rx_buffer.begin(), rx_buffer.end() - (2 + 1 + 1 + kMaxPayloadSize + 2));
     }
   }
 
