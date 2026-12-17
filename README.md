@@ -380,3 +380,4 @@ MOVE_AI/
 ---
 
 **青岛理工大学 QUT MOVE 战队** | RoboMaster 2026
+# vision
